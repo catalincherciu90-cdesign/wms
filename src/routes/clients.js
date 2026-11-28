@@ -2,28 +2,31 @@
 import { json, error, readJson } from '../lib/http.js';
 import { hashPassword } from '../lib/auth.js';
 
-export async function list(request, env) {
+export async function list(request, env, ctx, user) {
+  const co = user.company;
   const { results } = await env.DB.prepare(`
     SELECT c.*,
       (SELECT COUNT(*) FROM products p WHERE p.client_id = c.id AND p.active = 1) AS product_count,
       (SELECT COUNT(*) FROM client_users u WHERE u.client_id = c.id) AS user_count
-    FROM clients c WHERE c.active = 1 ORDER BY c.name`).all();
+    FROM clients c WHERE c.active = 1 AND c.company_id = ? ORDER BY c.name`).bind(co).all();
   return json({ clients: results });
 }
 
-export async function create(request, env) {
+export async function create(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   if (!b?.name) return error('Numele clientului e obligatoriu', 400);
-  const res = await env.DB.prepare('INSERT INTO clients (name, email, phone, cui, reg_com, address) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(b.name.trim(), b.email || null, b.phone || null, b.cui || null, b.reg_com || null, b.address || null).run();
+  const res = await env.DB.prepare('INSERT INTO clients (name, email, phone, cui, reg_com, address, company_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(b.name.trim(), b.email || null, b.phone || null, b.cui || null, b.reg_com || null, b.address || null, co).run();
   const client = await env.DB.prepare('SELECT * FROM clients WHERE id = ?').bind(res.meta.last_row_id).first();
   return json({ client }, 201);
 }
 
 export async function update(request, env, ctx, user, params) {
+  const co = user.company;
   const b = await readJson(request);
   const id = Number(params.id);
-  const existing = await env.DB.prepare('SELECT * FROM clients WHERE id = ?').bind(id).first();
+  const existing = await env.DB.prepare('SELECT * FROM clients WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!existing) return error('Client inexistent', 404);
   const m = { ...existing, ...b };
   await env.DB.prepare('UPDATE clients SET name=?, email=?, phone=?, cui=?, reg_com=?, address=?, active=? WHERE id=?')
@@ -34,8 +37,9 @@ export async function update(request, env, ctx, user, params) {
 
 // Ștergere client (firmă) — blocată dacă mai are marfă (produse/paleți), ca să nu orfanizăm stocul.
 export async function remove(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const client = await env.DB.prepare('SELECT id FROM clients WHERE id = ?').bind(id).first();
+  const client = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!client) return error('Client inexistent', 404);
   const prod = await env.DB.prepare('SELECT COUNT(*) AS n FROM products WHERE client_id = ?').bind(id).first();
   if (prod.n > 0) return error('Clientul are ' + prod.n + ' produse. Șterge sau reasignează întâi produsele.', 400);
@@ -53,8 +57,9 @@ export async function remove(request, env, ctx, user, params) {
 
 // Dosarul complet al unui client: date firmă, produse + stoc, comenzi, conturi, paleți.
 export async function overview(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const client = await env.DB.prepare('SELECT * FROM clients WHERE id = ?').bind(id).first();
+  const client = await env.DB.prepare('SELECT * FROM clients WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!client) return error('Client inexistent', 404);
 
   const { results: products } = await env.DB.prepare(`
@@ -98,31 +103,39 @@ export async function overview(request, env, ctx, user, params) {
 
 // Conturi de portal ale unui client
 export async function listUsers(request, env, ctx, user, params) {
+  const co = user.company;
+  const clientId = Number(params.id);
+  const client = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND company_id = ?').bind(clientId, co).first();
+  if (!client) return error('Client inexistent', 404);
   const { results } = await env.DB.prepare(
     'SELECT id, client_id, email, name, active, created_at FROM client_users WHERE client_id = ? ORDER BY name'
-  ).bind(Number(params.id)).all();
+  ).bind(clientId).all();
   return json({ users: results });
 }
 
 export async function removeUser(request, env, ctx, user, params) {
+  const co = user.company;
   const clientId = Number(params.id);
   const userId = Number(params.userId);
+  const client = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND company_id = ?').bind(clientId, co).first();
+  if (!client) return error('Client inexistent', 404);
   const res = await env.DB.prepare('DELETE FROM client_users WHERE id = ? AND client_id = ?').bind(userId, clientId).run();
   if (!res.meta.changes) return error('Cont inexistent', 404);
   return json({ ok: true });
 }
 
 export async function createUser(request, env, ctx, user, params) {
+  const co = user.company;
   const b = await readJson(request);
   const clientId = Number(params.id);
   if (!b?.email || !b?.name || !b?.password) return error('email, name și password obligatorii', 400);
-  const client = await env.DB.prepare('SELECT id FROM clients WHERE id = ?').bind(clientId).first();
+  const client = await env.DB.prepare('SELECT id FROM clients WHERE id = ? AND company_id = ?').bind(clientId, co).first();
   if (!client) return error('Client inexistent', 404);
   try {
     const hash = await hashPassword(b.password);
     const res = await env.DB.prepare(
-      'INSERT INTO client_users (client_id, email, name, password_hash) VALUES (?, ?, ?, ?)'
-    ).bind(clientId, b.email.toLowerCase().trim(), b.name.trim(), hash).run();
+      'INSERT INTO client_users (client_id, email, name, password_hash, company_id) VALUES (?, ?, ?, ?, ?)'
+    ).bind(clientId, b.email.toLowerCase().trim(), b.name.trim(), hash, co).run();
     const cu = await env.DB.prepare('SELECT id, client_id, email, name, active, created_at FROM client_users WHERE id = ?')
       .bind(res.meta.last_row_id).first();
     return json({ user: cu }, 201);

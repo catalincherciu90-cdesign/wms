@@ -1,7 +1,8 @@
 // WMS — Cloudflare Worker (entry point + router)
-const APP_VERSION = 'v154';
+const APP_VERSION = 'v155';
 import { json, error, corsHeaders } from './lib/http.js';
 import { authenticate, hasRole } from './lib/auth.js';
+import { companyId } from './lib/tenant.js';
 import { renderUI } from './ui.js';
 
 import * as auth from './routes/auth.js';
@@ -29,6 +30,7 @@ import * as pwa from './routes/pwa.js';
 import * as admin from './routes/admin.js';
 import * as services from './routes/services.js';
 import * as offers from './routes/offers.js';
+import * as companies from './routes/companies.js';
 import { ensureSchema } from './lib/schema.js';
 
 // role: null = public, altfel rolul minim necesar (viewer < operator < admin)
@@ -36,6 +38,11 @@ const routes = [
   ['POST', '/api/auth/login', auth.login, null],
   ['POST', '/api/auth/qr', auth.qrLogin, null],
   ['GET', '/api/auth/me', auth.me, 'authed'],
+
+  // Firme (multi-tenant) — gestionate doar de super-admin (verificare în handler)
+  ['GET', '/api/companies', companies.list, 'admin'],
+  ['POST', '/api/companies', companies.create, 'admin'],
+  ['PUT', '/api/companies/:id', companies.update, 'admin'],
 
   ['GET', '/api/dashboard', dashboard.stats, 'viewer'],
 
@@ -247,6 +254,8 @@ export default {
         if (role !== null) {
           user = await authenticate(request, env);
           if (!user) return error('Neautentificat', 401);
+          // firma efectivă a cererii (izolare multi-firmă) — disponibilă în handlere ca user.company
+          user.company = companyId(user, request);
           if (role === 'client') {
             if (user.kind !== 'client') return error('Doar conturi de client', 403);
           } else if (role === 'authed') {

@@ -1,7 +1,8 @@
 // Rute locații de depozit
 import { json, error, readJson } from '../lib/http.js';
 
-export async function list(request, env) {
+export async function list(request, env, ctx, user) {
+  const co = user.company;
   // used = câți paleți sunt depozitați în locație (pentru bara de ocupare)
   const url = new URL(request.url);
   const wh = url.searchParams.get('warehouse_id');
@@ -9,20 +10,22 @@ export async function list(request, env) {
     SELECT l.*, w.name AS warehouse_name,
       (SELECT COUNT(*) FROM pallets p WHERE p.location_id = l.id AND p.status = 'stored') AS used
     FROM locations l LEFT JOIN warehouses w ON w.id = l.warehouse_id`;
-  const binds = [];
-  if (wh) { sql += ' WHERE l.warehouse_id = ?'; binds.push(Number(wh)); }
+  const binds = [co];
+  sql += ' WHERE l.company_id = ?';
+  if (wh) { sql += ' AND l.warehouse_id = ?'; binds.push(Number(wh)); }
   sql += ' ORDER BY l.code';
   const { results } = await env.DB.prepare(sql).bind(...binds).all();
   return json({ locations: results });
 }
 
-export async function create(request, env) {
+export async function create(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   if (!b?.code) return error('Cod locație obligatoriu', 400);
   try {
     const res = await env.DB.prepare(
-      'INSERT INTO locations (code, name, zone, capacity, warehouse_id) VALUES (?, ?, ?, ?, ?)'
-    ).bind(b.code.trim(), b.name || null, b.zone || null, Number(b.capacity) || 0, b.warehouse_id ? Number(b.warehouse_id) : null).run();
+      'INSERT INTO locations (code, name, zone, capacity, warehouse_id, company_id) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(b.code.trim(), b.name || null, b.zone || null, Number(b.capacity) || 0, b.warehouse_id ? Number(b.warehouse_id) : null, co).run();
     const location = await env.DB.prepare('SELECT * FROM locations WHERE id = ?').bind(res.meta.last_row_id).first();
     return json({ location }, 201);
   } catch (e) {
@@ -32,9 +35,10 @@ export async function create(request, env) {
 }
 
 export async function update(request, env, ctx, user, params) {
+  const co = user.company;
   const b = await readJson(request);
   const id = Number(params.id);
-  const existing = await env.DB.prepare('SELECT * FROM locations WHERE id = ?').bind(id).first();
+  const existing = await env.DB.prepare('SELECT * FROM locations WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!existing) return error('Locație inexistentă', 404);
   const m = { ...existing, ...b };
   await env.DB.prepare('UPDATE locations SET code=?, name=?, zone=?, capacity=?, active=?, warehouse_id=? WHERE id=?')
@@ -44,8 +48,9 @@ export async function update(request, env, ctx, user, params) {
 }
 
 export async function remove(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const loc = await env.DB.prepare('SELECT id FROM locations WHERE id = ?').bind(id).first();
+  const loc = await env.DB.prepare('SELECT id FROM locations WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!loc) return error('Locație inexistentă', 404);
 
   // 1) Nu se poate șterge dacă are stoc curent sau paleți depozitați.
@@ -74,8 +79,9 @@ export async function remove(request, env, ctx, user, params) {
 
 // Reactivează o locație dezactivată.
 export async function reactivate(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const loc = await env.DB.prepare('SELECT id FROM locations WHERE id = ?').bind(id).first();
+  const loc = await env.DB.prepare('SELECT id FROM locations WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!loc) return error('Locație inexistentă', 404);
   await env.DB.prepare('UPDATE locations SET active = 1 WHERE id = ?').bind(id).run();
   return json({ ok: true });

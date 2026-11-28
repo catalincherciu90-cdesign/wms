@@ -22,10 +22,10 @@ async function setSetting(env, key, value) {
     .bind(key, String(value)).run();
 }
 
-async function nextNumber(env, series) {
+async function nextNumber(env, series, co) {
   let next = 1;
   try {
-    const r = await env.DB.prepare('SELECT MAX(number) AS m FROM cmrs WHERE series = ?').bind(series).first();
+    const r = await env.DB.prepare('SELECT MAX(number) AS m FROM cmrs WHERE series = ? AND company_id = ?').bind(series, co).first();
     next = (r && r.m ? Number(r.m) : 0) + 1;
   } catch (e) {}
   const seed = Number(await getSetting(env, 'cmr_next', '0')) || 0;
@@ -34,22 +34,25 @@ async function nextNumber(env, series) {
 }
 
 // Valori implicite pentru un CMR nou (serie, transportator, următorul număr).
-export async function defaults(request, env) {
+export async function defaults(request, env, ctx, user) {
+  const co = user.company;
   const series = (await getSetting(env, 'cmr_series', 'WSD')) || 'WSD';
   const carrier = (await getSetting(env, 'cmr_carrier', DEFAULT_CARRIER)) || DEFAULT_CARRIER;
-  return json({ series, carrier, next: await nextNumber(env, series) });
+  return json({ series, carrier, next: await nextNumber(env, series, co) });
 }
 
-export async function list(request, env) {
+export async function list(request, env, ctx, user) {
+  const co = user.company;
   const { results } = await env.DB.prepare(
-    'SELECT id, series, number, order_id, consignee_name, created_at FROM cmrs ORDER BY id DESC LIMIT 500'
-  ).all();
+    'SELECT id, series, number, order_id, consignee_name, created_at FROM cmrs WHERE company_id = ? ORDER BY id DESC LIMIT 500'
+  ).bind(co).all();
   return json({ cmrs: results });
 }
 
 export async function get(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const row = await env.DB.prepare('SELECT * FROM cmrs WHERE id = ?').bind(id).first();
+  const row = await env.DB.prepare('SELECT * FROM cmrs WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!row) return error('CMR inexistent', 404);
   let data = {};
   try { data = JSON.parse(row.data || '{}'); } catch (e) {}
@@ -57,34 +60,37 @@ export async function get(request, env, ctx, user, params) {
 }
 
 export async function create(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   const series = ((b && b.series) || 'WSD').toString().trim() || 'WSD';
   // Numărul se atribuie AUTOMAT la salvare (se ignoră orice valoare din formular),
   // ca să fie unic și consecutiv chiar dacă lucrează mai mulți simultan.
-  const number = await nextNumber(env, series);
+  const number = await nextNumber(env, series, co);
   const consignee = ((b && b.consignee_name) || '').toString();
   const data = { ...(b || {}) };
   delete data.series; delete data.number; delete data.id; delete data.created_at;
   const res = await env.DB.prepare(
-    'INSERT INTO cmrs (series, number, order_id, consignee_name, data, created_by) VALUES (?, ?, ?, ?, ?, ?)'
-  ).bind(series, number, b && b.order_id ? Number(b.order_id) : null, consignee, JSON.stringify(data), user.sub).run();
+    'INSERT INTO cmrs (series, number, order_id, consignee_name, data, created_by, company_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).bind(series, number, b && b.order_id ? Number(b.order_id) : null, consignee, JSON.stringify(data), user.sub, co).run();
   return json({ ok: true, id: res.meta.last_row_id, series, number }, 201);
 }
 
 // Setează numărul de pornire (următorul CMR) și, opțional, seria/transportatorul. Doar admin.
 export async function saveConfig(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   if (b && b.next != null && Number(b.next) > 0) await setSetting(env, 'cmr_next', Math.floor(Number(b.next)));
   if (b && b.series) await setSetting(env, 'cmr_series', String(b.series).trim());
   if (b && b.carrier != null) await setSetting(env, 'cmr_carrier', String(b.carrier));
   const series = (await getSetting(env, 'cmr_series', 'WSD')) || 'WSD';
-  return json({ ok: true, next: await nextNumber(env, series) });
+  return json({ ok: true, next: await nextNumber(env, series, co) });
 }
 
 export async function update(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
   const b = await readJson(request);
-  const row = await env.DB.prepare('SELECT * FROM cmrs WHERE id = ?').bind(id).first();
+  const row = await env.DB.prepare('SELECT * FROM cmrs WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!row) return error('CMR inexistent', 404);
   const series = ((b && b.series) || row.series || 'WSD').toString().trim() || 'WSD';
   const number = Number(b && b.number) || row.number;
@@ -97,8 +103,9 @@ export async function update(request, env, ctx, user, params) {
 }
 
 export async function remove(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const row = await env.DB.prepare('SELECT id FROM cmrs WHERE id = ?').bind(id).first();
+  const row = await env.DB.prepare('SELECT id FROM cmrs WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!row) return error('CMR inexistent', 404);
   await env.DB.prepare('DELETE FROM cmrs WHERE id = ?').bind(id).run();
   return json({ ok: true });

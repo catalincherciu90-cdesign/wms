@@ -7,6 +7,7 @@ import { json, error, readJson } from '../lib/http.js';
 // quantity = câte bucăți sunt într-o cutie (per_box). Returnează cutiile create,
 // cu tot ce trebuie pentru etichetă (cod cutie + cod produs + nume + lot + palet).
 export async function create(request, env, ctx, user, params) {
+  const co = user.company;
   const palletId = Number(params.id);
   const b = await readJson(request);
   const productId = Number(b?.product_id);
@@ -15,17 +16,17 @@ export async function create(request, env, ctx, user, params) {
   if (!productId) return error('product_id obligatoriu', 400);
   if (!(Number(b?.count) > 0)) return error('count (nr. etichete) obligatoriu', 400);
 
-  const pallet = await env.DB.prepare('SELECT id, code, lot, client_id FROM pallets WHERE id = ?').bind(palletId).first();
+  const pallet = await env.DB.prepare('SELECT id, code, lot, client_id FROM pallets WHERE id = ? AND company_id = ?').bind(palletId, co).first();
   if (!pallet) return error('Palet inexistent', 404);
-  const product = await env.DB.prepare('SELECT id, sku, name, barcode, unit FROM products WHERE id = ?').bind(productId).first();
+  const product = await env.DB.prepare('SELECT id, sku, name, barcode, unit FROM products WHERE id = ? AND company_id = ?').bind(productId, co).first();
   if (!product) return error('Produs inexistent', 404);
 
   const before = await env.DB.prepare('SELECT COALESCE(MAX(id),0) AS m FROM boxes').first();
   const stmts = [];
   for (let i = 0; i < count; i++) {
     stmts.push(env.DB.prepare(
-      'INSERT INTO boxes (code, pallet_id, product_id, quantity, lot, created_by) VALUES (NULL, ?, ?, ?, ?, ?)'
-    ).bind(palletId, productId, perBox, pallet.lot || null, user.sub));
+      'INSERT INTO boxes (code, pallet_id, product_id, quantity, lot, created_by, company_id) VALUES (NULL, ?, ?, ?, ?, ?, ?)'
+    ).bind(palletId, productId, perBox, pallet.lot || null, user.sub, co));
   }
   await env.DB.batch(stmts);
   // atribuie coduri CUT-##### pe baza id-ului (doar rândurilor tocmai inserate)
@@ -48,6 +49,7 @@ export async function create(request, env, ctx, user, params) {
 
 // Listează cutiile deja generate pentru un palet.
 export async function listForPallet(request, env, ctx, user, params) {
+  const co = user.company;
   const palletId = Number(params.id);
   const { results } = await env.DB.prepare(`
     SELECT bx.id, bx.code, bx.quantity, bx.lot, bx.created_at,
@@ -57,12 +59,13 @@ export async function listForPallet(request, env, ctx, user, params) {
     FROM boxes bx
     JOIN products pr ON pr.id = bx.product_id
     JOIN pallets pa ON pa.id = bx.pallet_id
-    WHERE bx.pallet_id = ? ORDER BY bx.id`).bind(palletId).all();
+    WHERE bx.pallet_id = ? AND bx.company_id = ? ORDER BY bx.id`).bind(palletId, co).all();
   return json({ boxes: results });
 }
 
 // Rezolvă o cutie după cod (pentru scanare) — ce produs, ce cantitate, unde.
 export async function resolve(request, env, ctx, user, params) {
+  const co = user.company;
   const code = String(params.code || '').trim();
   const box = await env.DB.prepare(`
     SELECT bx.id, bx.code, bx.quantity, bx.lot, bx.kind, bx.parent_id, bx.status,
@@ -75,7 +78,7 @@ export async function resolve(request, env, ctx, user, params) {
     LEFT JOIN pallets pa ON pa.id = bx.pallet_id
     LEFT JOIN locations l ON l.id = bx.location_id
     LEFT JOIN clients c ON c.id = pr.client_id
-    WHERE bx.code = ? COLLATE NOCASE`).bind(code).first();
+    WHERE bx.code = ? COLLATE NOCASE AND bx.company_id = ?`).bind(code, co).first();
   if (!box) return error('Cutie inexistentă', 404);
   return json({ box });
 }
@@ -86,6 +89,7 @@ export async function resolve(request, env, ctx, user, params) {
 // plus cutii mici libere și bucăți libere; adaugă bucățile în stoc (inbound).
 // Body: { product_id, location_id, masters, inners, pieces, lot }
 export async function receive(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   const productId = Number(b?.product_id);
   const locationId = Number(b?.location_id);
@@ -100,13 +104,13 @@ export async function receive(request, env, ctx, user) {
   if (!productId || !locationId) return error('product_id și location_id obligatorii', 400);
   if (masters <= 0 && looseInners <= 0 && loosePieces <= 0) return error('Pune cel puțin o cutie sau bucăți', 400);
   if (masterCode) {
-    const dup = await env.DB.prepare("SELECT id FROM boxes WHERE code = ?").bind(masterCode).first();
+    const dup = await env.DB.prepare("SELECT id FROM boxes WHERE code = ? AND company_id = ?").bind(masterCode, co).first();
     if (dup) return error('Codul de bax „' + masterCode + '" există deja în sistem', 400);
   }
 
-  const product = await env.DB.prepare('SELECT id, sku, name, barcode, unit, pcs_per_inner, inner_per_master FROM products WHERE id = ?').bind(productId).first();
+  const product = await env.DB.prepare('SELECT id, sku, name, barcode, unit, pcs_per_inner, inner_per_master FROM products WHERE id = ? AND company_id = ?').bind(productId, co).first();
   if (!product) return error('Produs inexistent', 404);
-  const loc = await env.DB.prepare('SELECT id, code FROM locations WHERE id = ?').bind(locationId).first();
+  const loc = await env.DB.prepare('SELECT id, code FROM locations WHERE id = ? AND company_id = ?').bind(locationId, co).first();
   if (!loc) return error('Locație inexistentă', 404);
   // Ambalarea folosită la ACEASTĂ recepție: override din body (configurație/lot) sau implicitul produsului.
   const pi = Math.floor(Number(b?.pcs_per_inner) > 0 ? Number(b.pcs_per_inner) : (product.pcs_per_inner || 0));
@@ -125,8 +129,8 @@ export async function receive(request, env, ctx, user) {
     for (let i = 0; i < masters; i++) {
       const code = (masterCode && i === 0) ? masterCode : null; // baxul cu cod propriu îl păstrează; restul → CM-… auto
       ms.push(env.DB.prepare(
-        "INSERT INTO boxes (code, kind, parent_id, location_id, product_id, quantity, lot, status, created_by) VALUES (?, 'master', NULL, ?, ?, ?, ?, 'stored', ?)"
-      ).bind(code, locationId, productId, pi * im, lot, user.sub));
+        "INSERT INTO boxes (code, kind, parent_id, location_id, product_id, quantity, lot, status, created_by, company_id) VALUES (?, 'master', NULL, ?, ?, ?, ?, 'stored', ?, ?)"
+      ).bind(code, locationId, productId, pi * im, lot, user.sub, co));
     }
     await env.DB.batch(ms);
     await env.DB.prepare("UPDATE boxes SET code = 'CM-' || printf('%05d', id) WHERE id > ? AND kind='master' AND code IS NULL").bind(beforeAll).run();
@@ -140,14 +144,14 @@ export async function receive(request, env, ctx, user) {
   for (const mid of masterIds) {
     for (let k = 0; k < im; k++) {
       is.push(env.DB.prepare(
-        "INSERT INTO boxes (code, kind, parent_id, location_id, product_id, quantity, lot, status, created_by) VALUES (NULL, 'inner', ?, ?, ?, ?, ?, 'stored', ?)"
-      ).bind(mid, locationId, productId, pi, lot, user.sub));
+        "INSERT INTO boxes (code, kind, parent_id, location_id, product_id, quantity, lot, status, created_by, company_id) VALUES (NULL, 'inner', ?, ?, ?, ?, ?, 'stored', ?, ?)"
+      ).bind(mid, locationId, productId, pi, lot, user.sub, co));
     }
   }
   for (let i = 0; i < looseInners; i++) {
     is.push(env.DB.prepare(
-      "INSERT INTO boxes (code, kind, parent_id, location_id, product_id, quantity, lot, status, created_by) VALUES (NULL, 'inner', NULL, ?, ?, ?, ?, 'stored', ?)"
-    ).bind(locationId, productId, pi, lot, user.sub));
+      "INSERT INTO boxes (code, kind, parent_id, location_id, product_id, quantity, lot, status, created_by, company_id) VALUES (NULL, 'inner', NULL, ?, ?, ?, ?, 'stored', ?, ?)"
+    ).bind(locationId, productId, pi, lot, user.sub, co));
   }
   if (is.length) {
     // în loturi (D1 limitează nr. de statements per batch)
@@ -158,8 +162,8 @@ export async function receive(request, env, ctx, user) {
   // 3) stoc: bucățile intră în inventar (inbound)
   if (totalPieces > 0) {
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity) VALUES (?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')").bind(productId, locationId, totalPieces),
-      env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, 'inbound', ?, 'CUTII', ?, ?)").bind(productId, locationId, totalPieces, 'recepție pe cutii', user.sub),
+      env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity, company_id) VALUES (?, ?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')").bind(productId, locationId, totalPieces, co),
+      env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, 'inbound', ?, 'CUTII', ?, ?, ?)").bind(productId, locationId, totalPieces, 'recepție pe cutii', user.sub, co),
     ]);
   }
 
@@ -172,7 +176,8 @@ export async function receive(request, env, ctx, user) {
 }
 
 // Arbore de cutii în stoc (master cu cutiile mici), cu filtre opționale.
-export async function tree(request, env) {
+export async function tree(request, env, ctx, user) {
+  const co = user.company;
   const url = new URL(request.url);
   const locationId = url.searchParams.get('location_id');
   const productId = url.searchParams.get('product_id');
@@ -185,8 +190,8 @@ export async function tree(request, env) {
     JOIN products pr ON pr.id = bx.product_id
     LEFT JOIN locations l ON l.id = bx.location_id
     LEFT JOIN clients c ON c.id = pr.client_id
-    WHERE bx.status = 'stored'`;
-  const binds = [];
+    WHERE bx.status = 'stored' AND bx.company_id = ?`;
+  const binds = [co];
   if (locationId) { sql += ' AND bx.location_id = ?'; binds.push(Number(locationId)); }
   if (productId) { sql += ' AND bx.product_id = ?'; binds.push(Number(productId)); }
   if (clientId) { sql += ' AND pr.client_id = ?'; binds.push(Number(clientId)); }
@@ -198,8 +203,9 @@ export async function tree(request, env) {
 // Expediază o cutie (mare → scoate toate cutiile mici din ea; mică → doar ea).
 // Scade bucățile din stoc (outbound) și marchează cutia/cutiile ca expediate.
 export async function ship(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const box = await env.DB.prepare('SELECT * FROM boxes WHERE id = ?').bind(id).first();
+  const box = await env.DB.prepare('SELECT * FROM boxes WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!box) return error('Cutie inexistentă', 404);
   if (box.status === 'shipped') return error('Cutia e deja expediată', 400);
   const locId = box.location_id;
@@ -222,7 +228,7 @@ export async function ship(request, env, ctx, user, params) {
     if (avail < pieces) return error('Stoc insuficient în locație (disponibil: ' + avail + ', necesar: ' + pieces + ')', 400);
     await env.DB.batch([
       env.DB.prepare("UPDATE inventory SET quantity = quantity - ?, updated_at = datetime('now') WHERE product_id = ? AND location_id = ?").bind(pieces, box.product_id, locId),
-      env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, 'outbound', ?, ?, ?, ?)").bind(box.product_id, locId, -pieces, box.code, 'expediere cutie', user.sub),
+      env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, 'outbound', ?, ?, ?, ?, ?)").bind(box.product_id, locId, -pieces, box.code, 'expediere cutie', user.sub, co),
     ]);
   }
   const upd = marks.map((mid) => env.DB.prepare("UPDATE boxes SET status='shipped' WHERE id = ?").bind(mid));

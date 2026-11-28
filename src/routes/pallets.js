@@ -2,7 +2,8 @@
 // și conține produse (pallet_items). Plasarea verifică capacitatea locației.
 import { json, error, readJson } from '../lib/http.js';
 
-export async function list(request, env) {
+export async function list(request, env, ctx, user) {
+  const co = user.company;
   const url = new URL(request.url);
   const clientId = url.searchParams.get('client_id');
   const locationId = url.searchParams.get('location_id');
@@ -14,8 +15,8 @@ export async function list(request, env) {
       FROM pallet_items pi
       JOIN pallets pa ON pa.id = pi.pallet_id
       LEFT JOIN locations l ON l.id = pa.location_id
-      WHERE pi.product_id = ? AND pa.status <> 'shipped' AND pi.quantity > 0
-      ORDER BY pa.code`).bind(Number(productId)).all();
+      WHERE pi.product_id = ? AND pa.status <> 'shipped' AND pi.quantity > 0 AND pa.company_id = ?
+      ORDER BY pa.code`).bind(Number(productId), co).all();
     return json({ pallets: results });
   }
   let sql = `
@@ -25,9 +26,9 @@ export async function list(request, env) {
     FROM pallets pa
     LEFT JOIN clients c ON c.id = pa.client_id
     LEFT JOIN locations l ON l.id = pa.location_id
-    WHERE pa.status <> 'shipped'`;
+    WHERE pa.status <> 'shipped' AND pa.company_id = ?`;
   const code = url.searchParams.get('code');
-  const binds = [];
+  const binds = [co];
   if (clientId) { sql += ' AND pa.client_id = ?'; binds.push(Number(clientId)); }
   if (locationId) { sql += ' AND pa.location_id = ?'; binds.push(Number(locationId)); }
   if (code) { sql += ' AND pa.code = ?'; binds.push(String(code).trim()); }
@@ -37,12 +38,13 @@ export async function list(request, env) {
 }
 
 export async function get(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
   const pallet = await env.DB.prepare(`
     SELECT pa.*, c.name AS client_name, l.code AS location_code,
       (SELECT COUNT(*) FROM aviz_files af WHERE af.pallet_id = pa.id) AS has_aviz
     FROM pallets pa LEFT JOIN clients c ON c.id = pa.client_id LEFT JOIN locations l ON l.id = pa.location_id
-    WHERE pa.id = ?`).bind(id).first();
+    WHERE pa.id = ? AND pa.company_id = ?`).bind(id, co).first();
   if (!pallet) return error('Palet inexistent', 404);
   const { results: items } = await env.DB.prepare(`
     SELECT pi.*, pr.sku, pr.name AS product_name, pr.unit
@@ -63,6 +65,7 @@ async function hasFreeSpace(env, locationId, excludePalletId) {
 }
 
 export async function create(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   if (!b?.code) return error('Codul paletului e obligatoriu', 400);
   const locationId = b.location_id ? Number(b.location_id) : null;
@@ -71,13 +74,13 @@ export async function create(request, env, ctx, user) {
   }
   try {
     const res = await env.DB.prepare(
-      "INSERT INTO pallets (code, client_id, location_id, status, notes) VALUES (?, ?, ?, ?, ?)"
-    ).bind(b.code.trim(), b.client_id ? Number(b.client_id) : null, locationId, locationId ? 'stored' : 'draft', b.notes || null).run();
+      "INSERT INTO pallets (code, client_id, location_id, status, notes, company_id) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(b.code.trim(), b.client_id ? Number(b.client_id) : null, locationId, locationId ? 'stored' : 'draft', b.notes || null, co).run();
     const id = res.meta.last_row_id;
     if (Array.isArray(b.items) && b.items.length) {
       await env.DB.batch(b.items.filter((i) => i.product_id && Number(i.quantity) > 0).map((i) =>
-        env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity) VALUES (?, ?, ?)')
-          .bind(id, Number(i.product_id), Number(i.quantity))
+        env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity, company_id) VALUES (?, ?, ?, ?)')
+          .bind(id, Number(i.product_id), Number(i.quantity), co)
       ));
     }
     const pallet = await env.DB.prepare('SELECT * FROM pallets WHERE id = ?').bind(id).first();
@@ -91,10 +94,13 @@ export async function create(request, env, ctx, user) {
 // Recepție pe palet SAU colet: creează unitatea (cod auto), salvează nr. colete/lot/aviz
 // + produsele ȘI încarcă stocul în locație (inbound). Opțional atașează avizul scanat.
 export async function receive(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   const kind = ['colet', 'ambalaje'].includes(b.kind) ? b.kind : 'palet';
   const locationId = b.location_id ? Number(b.location_id) : null;
   if (!locationId) return error('Alege locația de recepție', 400);
+  const locOk = await env.DB.prepare('SELECT id FROM locations WHERE id = ? AND company_id = ?').bind(locationId, co).first();
+  if (!locOk) return error('Locație inexistentă', 404);
   // Normalizează liniile: acceptă {quantity} SAU {boxes, per_box} (total = cutii × buc/cutie)
   const items = (Array.isArray(b.items) ? b.items : []).map((i) => {
     const boxes = Number(i.boxes) > 0 ? Math.round(Number(i.boxes)) : null;
@@ -119,8 +125,8 @@ export async function receive(request, env, ctx, user) {
   let id;
   try {
     const res = await env.DB.prepare(
-      "INSERT INTO pallets (code, client_id, location_id, status, kind, colete, lot, aviz, received_at, notes) VALUES (?, ?, ?, 'stored', ?, ?, ?, ?, ?, ?)"
-    ).bind(tmp, clientId, locationId, kind, colete, lot, aviz, receivedAt, b.notes || null).run();
+      "INSERT INTO pallets (code, client_id, location_id, status, kind, colete, lot, aviz, received_at, notes, company_id) VALUES (?, ?, ?, 'stored', ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(tmp, clientId, locationId, kind, colete, lot, aviz, receivedAt, b.notes || null, co).run();
     id = res.meta.last_row_id;
   } catch (e) {
     if (String(e).includes('UNIQUE')) return error('Cod deja existent', 409);
@@ -135,9 +141,9 @@ export async function receive(request, env, ctx, user) {
   const stmts = [];
   for (const it of items) {
     const pid = Number(it.product_id), q = Number(it.quantity);
-    stmts.push(env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity, boxes, per_box) VALUES (?, ?, ?, ?, ?)').bind(id, pid, q, it.boxes, it.per_box));
-    stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity) VALUES (?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')").bind(pid, locationId, q));
-    stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, 'inbound', ?, ?, ?, ?)").bind(pid, locationId, q, code, note, user.sub));
+    stmts.push(env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity, boxes, per_box, company_id) VALUES (?, ?, ?, ?, ?, ?)').bind(id, pid, q, it.boxes, it.per_box, co));
+    stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity, company_id) VALUES (?, ?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')").bind(pid, locationId, q, co));
+    stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, 'inbound', ?, ?, ?, ?, ?)").bind(pid, locationId, q, code, note, user.sub, co));
   }
   await env.DB.batch(stmts);
 
@@ -146,8 +152,8 @@ export async function receive(request, env, ctx, user) {
     const f = b.aviz_file;
     if (String(f.data).length > 1400000) return error('Fișierul avizului e prea mare (max ~1MB). Recepția s-a făcut, dar avizul nu s-a atașat.', 413);
     try {
-      await env.DB.prepare('INSERT INTO aviz_files (pallet_id, name, mime, data) VALUES (?, ?, ?, ?)')
-        .bind(id, (f.name || 'aviz').toString().slice(0, 200), (f.mime || '').toString().slice(0, 100), String(f.data)).run();
+      await env.DB.prepare('INSERT INTO aviz_files (pallet_id, name, mime, data, company_id) VALUES (?, ?, ?, ?, ?)')
+        .bind(id, (f.name || 'aviz').toString().slice(0, 200), (f.mime || '').toString().slice(0, 100), String(f.data), co).run();
     } catch (e) { /* nu blocăm recepția dacă atașamentul eșuează */ }
   }
 
@@ -163,8 +169,9 @@ export async function receive(request, env, ctx, user) {
 // Expediere pe palet/colet: scade tot stocul de pe unitate din locație (outbound)
 // și marchează unitatea ca „shipped" (eliberează spațiul).
 export async function ship(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const pallet = await env.DB.prepare('SELECT * FROM pallets WHERE id = ?').bind(id).first();
+  const pallet = await env.DB.prepare('SELECT * FROM pallets WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!pallet) return error('Palet/colet inexistent', 404);
   if (pallet.status === 'shipped') return error('Deja expediat', 400);
   const locationId = pallet.location_id;
@@ -212,8 +219,8 @@ export async function ship(request, env, ctx, user, params) {
   const stmts = [];
   for (const p of plan) {
     if (locationId) {
-      stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity) VALUES (?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')").bind(p.product_id, locationId, -p.ship));
-      stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, 'outbound', ?, ?, ?, ?)").bind(p.product_id, locationId, -p.ship, pallet.code, note, user.sub));
+      stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity, company_id) VALUES (?, ?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')").bind(p.product_id, locationId, -p.ship, co));
+      stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, 'outbound', ?, ?, ?, ?, ?)").bind(p.product_id, locationId, -p.ship, pallet.code, note, user.sub, co));
     }
     // actualizează linia de palet: scade cantitatea (recalculează cutii din per_box)
     const newBoxes = (p.per_box && p.per_box > 0) ? Math.ceil(p.remaining / p.per_box) : null;
@@ -232,9 +239,10 @@ export async function ship(request, env, ctx, user, params) {
 // Spargere / mutare marfă de pe un palet/colet pe altul (existent sau nou).
 // body: { items:[{product_id, quantity}], to_id | to_code | (new_kind, new_location_id) }
 export async function split(request, env, ctx, user, params) {
+  const co = user.company;
   const srcId = Number(params.id);
   const b = await readJson(request);
-  const src = await env.DB.prepare('SELECT * FROM pallets WHERE id=?').bind(srcId).first();
+  const src = await env.DB.prepare('SELECT * FROM pallets WHERE id=? AND company_id=?').bind(srcId, co).first();
   if (!src) return error('Palet/colet sursă inexistent', 404);
   if (src.status === 'shipped') return error('Sursa e deja expediată', 400);
 
@@ -249,8 +257,8 @@ export async function split(request, env, ctx, user, params) {
 
   // destinație: palet existent (id/cod) sau unul nou
   let dest = null;
-  if (b.to_id) dest = await env.DB.prepare('SELECT * FROM pallets WHERE id=?').bind(Number(b.to_id)).first();
-  else if (b.to_code) dest = await env.DB.prepare("SELECT * FROM pallets WHERE code=? AND status<>'shipped'").bind(String(b.to_code).trim()).first();
+  if (b.to_id) dest = await env.DB.prepare('SELECT * FROM pallets WHERE id=? AND company_id=?').bind(Number(b.to_id), co).first();
+  else if (b.to_code) dest = await env.DB.prepare("SELECT * FROM pallets WHERE code=? AND status<>'shipped' AND company_id=?").bind(String(b.to_code).trim(), co).first();
   if ((b.to_id || b.to_code) && !dest) return error('Paletul destinație nu există (sau e expediat)', 404);
   if (dest && dest.id === srcId) return error('Destinația trebuie să fie diferită de sursă', 400);
   if (!dest) {
@@ -258,7 +266,7 @@ export async function split(request, env, ctx, user, params) {
     const locId = b.new_location_id ? Number(b.new_location_id) : src.location_id;
     const prefix = kind === 'colet' ? 'COL-' : (kind === 'ambalaje' ? 'AMB-' : 'PAL-');
     const tmp = 'TMP-' + Math.random().toString(36).slice(2, 10).toUpperCase();
-    const res = await env.DB.prepare("INSERT INTO pallets (code, client_id, location_id, status, kind) VALUES (?, ?, ?, 'stored', ?)").bind(tmp, src.client_id, locId, kind).run();
+    const res = await env.DB.prepare("INSERT INTO pallets (code, client_id, location_id, status, kind, company_id) VALUES (?, ?, ?, 'stored', ?, ?)").bind(tmp, src.client_id, locId, kind, co).run();
     const nid = res.meta.last_row_id;
     const code = prefix + String(nid).padStart(5, '0');
     await env.DB.prepare('UPDATE pallets SET code=? WHERE id=?').bind(code, nid).run();
@@ -288,13 +296,13 @@ export async function split(request, env, ctx, user, params) {
 
     const dIt = destMap[m.product_id];
     if (dIt) { const nq = dIt.quantity + m.quantity; const nb = (dIt.per_box > 0) ? Math.ceil(nq / dIt.per_box) : null; stmts.push(env.DB.prepare('UPDATE pallet_items SET quantity=?, boxes=? WHERE id=?').bind(nq, nb, dIt.id)); }
-    else stmts.push(env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity, per_box) VALUES (?, ?, ?, ?)').bind(dest.id, m.product_id, m.quantity, it.per_box || null));
+    else stmts.push(env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity, per_box, company_id) VALUES (?, ?, ?, ?, ?)').bind(dest.id, m.product_id, m.quantity, it.per_box || null, co));
 
     if (moveStock) {
-      stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity) VALUES (?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity=quantity+excluded.quantity, updated_at=datetime('now')").bind(m.product_id, srcLoc, -m.quantity));
-      stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity) VALUES (?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity=quantity+excluded.quantity, updated_at=datetime('now')").bind(m.product_id, dstLoc, m.quantity));
-      stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, 'transfer', ?, ?, ?, ?)").bind(m.product_id, srcLoc, -m.quantity, ref, note, user.sub));
-      stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, 'transfer', ?, ?, ?, ?)").bind(m.product_id, dstLoc, m.quantity, ref, note, user.sub));
+      stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity, company_id) VALUES (?, ?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity=quantity+excluded.quantity, updated_at=datetime('now')").bind(m.product_id, srcLoc, -m.quantity, co));
+      stmts.push(env.DB.prepare("INSERT INTO inventory (product_id, location_id, quantity, company_id) VALUES (?, ?, ?, ?) ON CONFLICT(product_id, location_id) DO UPDATE SET quantity=quantity+excluded.quantity, updated_at=datetime('now')").bind(m.product_id, dstLoc, m.quantity, co));
+      stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, 'transfer', ?, ?, ?, ?, ?)").bind(m.product_id, srcLoc, -m.quantity, ref, note, user.sub, co));
+      stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, 'transfer', ?, ?, ?, ?, ?)").bind(m.product_id, dstLoc, m.quantity, ref, note, user.sub, co));
     }
   }
   await env.DB.batch(stmts);
@@ -303,7 +311,10 @@ export async function split(request, env, ctx, user, params) {
 
 // Descarcă avizul scanat atașat unei unități (palet/colet).
 export async function avizFile(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
+  const owns = await env.DB.prepare('SELECT id FROM pallets WHERE id = ? AND company_id = ?').bind(id, co).first();
+  if (!owns) return error('Palet inexistent', 404);
   const f = await env.DB.prepare('SELECT name, mime, data FROM aviz_files WHERE pallet_id = ? ORDER BY id DESC LIMIT 1').bind(id).first();
   if (!f) return error('Niciun aviz atașat', 404);
   const dataUrl = String(f.data);
@@ -317,9 +328,10 @@ export async function avizFile(request, env, ctx, user, params) {
 }
 
 export async function update(request, env, ctx, user, params) {
+  const co = user.company;
   const b = await readJson(request);
   const id = Number(params.id);
-  const existing = await env.DB.prepare('SELECT * FROM pallets WHERE id = ?').bind(id).first();
+  const existing = await env.DB.prepare('SELECT * FROM pallets WHERE id = ? AND company_id = ?').bind(id, co).first();
   if (!existing) return error('Palet inexistent', 404);
   const newLoc = b.location_id !== undefined ? (b.location_id ? Number(b.location_id) : null) : existing.location_id;
   // dacă se mută în altă locație, verifică spațiul
@@ -338,21 +350,29 @@ export async function update(request, env, ctx, user, params) {
 }
 
 export async function addItem(request, env, ctx, user, params) {
+  const co = user.company;
   const b = await readJson(request);
   const palletId = Number(params.id);
   if (!b?.product_id || !(Number(b.quantity) > 0)) return error('product_id și cantitate > 0 obligatorii', 400);
-  await env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity) VALUES (?, ?, ?)')
-    .bind(palletId, Number(b.product_id), Number(b.quantity)).run();
+  const owns = await env.DB.prepare('SELECT id FROM pallets WHERE id = ? AND company_id = ?').bind(palletId, co).first();
+  if (!owns) return error('Palet inexistent', 404);
+  await env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity, company_id) VALUES (?, ?, ?, ?)')
+    .bind(palletId, Number(b.product_id), Number(b.quantity), co).run();
   return json({ ok: true });
 }
 
 export async function removeItem(request, env, ctx, user, params) {
+  const co = user.company;
+  const palletId = Number(params.id);
+  const owns = await env.DB.prepare('SELECT id FROM pallets WHERE id = ? AND company_id = ?').bind(palletId, co).first();
+  if (!owns) return error('Palet inexistent', 404);
   await env.DB.prepare('DELETE FROM pallet_items WHERE id = ? AND pallet_id = ?')
-    .bind(Number(params.itemId), Number(params.id)).run();
+    .bind(Number(params.itemId), palletId).run();
   return json({ ok: true });
 }
 
 export async function remove(request, env, ctx, user, params) {
-  await env.DB.prepare('DELETE FROM pallets WHERE id = ?').bind(Number(params.id)).run(); // items cad prin CASCADE
+  const co = user.company;
+  await env.DB.prepare('DELETE FROM pallets WHERE id = ? AND company_id = ?').bind(Number(params.id), co).run(); // items cad prin CASCADE
   return json({ ok: true });
 }

@@ -11,6 +11,7 @@ async function getSetting(env, key, def) {
 
 // Adaugă un job de printare (ex: etichetă de palet/colet).
 export async function create(request, env, ctx, user) {
+  const co = user.company;
   const b = await readJson(request);
   const type = (b?.type || 'pallet').toString().slice(0, 30);
   const refId = b?.ref_id ? Number(b.ref_id) : null;
@@ -18,15 +19,16 @@ export async function create(request, env, ctx, user) {
   const title = (b?.title || '').toString().slice(0, 120) || null;
   const lot = (b?.lot || '').toString().slice(0, 60) || null;
   const res = await env.DB.prepare(
-    "INSERT INTO print_jobs (type, ref_id, code, title, lot, status, created_by) VALUES (?, ?, ?, ?, ?, 'pending', ?)"
-  ).bind(type, refId, code, title, lot, user.sub).run();
+    "INSERT INTO print_jobs (type, ref_id, code, title, lot, status, created_by, company_id) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)"
+  ).bind(type, refId, code, title, lot, user.sub, co).run();
   return json({ ok: true, id: res.meta.last_row_id });
 }
 
 // Job-urile în așteptare (pentru stația de imprimare). Cele mai vechi primele.
 // La fiecare interogare marcăm „stația e vie" (heartbeat) — ca să știm pe Zebra
 // dacă există un calculator conectat care printează.
-export async function pending(request, env) {
+export async function pending(request, env, ctx, user) {
+  const co = user.company;
   const url = new URL(request.url);
   const station = (url.searchParams.get('station') || '').toString().slice(0, 60);
   // heartbeat: reținem ultima interogare a stației (și numele, dacă e trimis)
@@ -41,13 +43,14 @@ export async function pending(request, env) {
     }
   } catch (e) { /* settings poate lipsi pe scheme foarte vechi */ }
   const { results } = await env.DB.prepare(
-    "SELECT id, type, ref_id, code, title, lot, created_at FROM print_jobs WHERE status='pending' ORDER BY id ASC LIMIT 20"
-  ).all();
+    "SELECT id, type, ref_id, code, title, lot, created_at FROM print_jobs WHERE status='pending' AND company_id = ? ORDER BY id ASC LIMIT 20"
+  ).bind(co).all();
   return json({ jobs: results });
 }
 
 // Starea stației de imprimare: e online un calculator care printează? câte job-uri așteaptă?
-export async function status(request, env) {
+export async function status(request, env, ctx, user) {
+  const co = user.company;
   let last = null, name = null;
   try {
     const r1 = await env.DB.prepare("SELECT value FROM settings WHERE key='print_station_last'").first();
@@ -62,23 +65,25 @@ export async function status(request, env) {
     ageSec = fresh?.age != null ? Number(fresh.age) : null;
     online = ageSec != null && ageSec <= 15;
   }
-  const p = await env.DB.prepare("SELECT COUNT(*) AS n FROM print_jobs WHERE status='pending'").first();
+  const p = await env.DB.prepare("SELECT COUNT(*) AS n FROM print_jobs WHERE status='pending' AND company_id = ?").bind(co).first();
   return json({ online, last_seen: last, age_sec: ageSec, station: name, pending: p?.n || 0 });
 }
 
 // Trimite o etichetă de test în coadă (ca să verifici că imprimanta merge).
 export async function test(request, env, ctx, user) {
+  const co = user.company;
   const title = 'TEST ' + new Date().toISOString().slice(11, 19);
   const res = await env.DB.prepare(
-    "INSERT INTO print_jobs (type, code, title, status, created_by) VALUES ('test', 'TEST', ?, 'pending', ?)"
-  ).bind(title, user.sub).run();
+    "INSERT INTO print_jobs (type, code, title, status, created_by, company_id) VALUES ('test', 'TEST', ?, 'pending', ?, ?)"
+  ).bind(title, user.sub, co).run();
   return json({ ok: true, id: res.meta.last_row_id });
 }
 
 // Returnează ZPL-ul unui job (pentru Zebra Browser Print din pagina web).
 export async function jobZpl(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  const job = await env.DB.prepare("SELECT id, type, ref_id, code, title, lot FROM print_jobs WHERE id = ?").bind(id).first();
+  const job = await env.DB.prepare("SELECT id, type, ref_id, code, title, lot FROM print_jobs WHERE id = ? AND company_id = ?").bind(id, co).first();
   if (!job) return error('Job inexistent', 404);
   const url = new URL(request.url);
   const w = Number(url.searchParams.get('w')) || 0;
@@ -88,8 +93,9 @@ export async function jobZpl(request, env, ctx, user, params) {
 
 // Marchează un job ca printat.
 export async function done(request, env, ctx, user, params) {
+  const co = user.company;
   const id = Number(params.id);
-  await env.DB.prepare("UPDATE print_jobs SET status='printed', printed_at=datetime('now') WHERE id=?").bind(id).run();
+  await env.DB.prepare("UPDATE print_jobs SET status='printed', printed_at=datetime('now') WHERE id=? AND company_id = ?").bind(id, co).run();
   return json({ ok: true });
 }
 
