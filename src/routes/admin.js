@@ -93,13 +93,7 @@ export async function generateBackupSql(env) {
 }
 
 // Descărcare directă (.sql) — pentru import manual în phpMyAdmin.
-// Backup-ul cuprinde TOATE firmele → doar super-administratorul îl poate accesa.
-function superOnly(user) {
-  return (user && user.is_super) ? null : json({ ok: false, error: 'Doar super-administratorul poate accesa backup-ul întregii baze.' }, 403);
-}
-
 export async function backupSql(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
   const ts = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
   const out = await generateBackupSql(env);
   return new Response(out, {
@@ -141,7 +135,6 @@ async function pushToServer(env) {
 // ── Snapshot JSON + Restaurare (în baza WMS / D1) ──────────────────────────
 // Descarcă un snapshot complet (JSON) — formatul potrivit pentru RESTAURARE în WMS.
 export async function backupJson(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
   const ts = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
   const tables = {};
   for (const t of TABLES) {
@@ -163,7 +156,6 @@ export async function backupJson(request, env, ctx, user) {
 
 // Restaurează baza WMS dintr-un snapshot JSON. ATENȚIE: înlocuiește datele curente.
 export async function restore(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
   let body;
   try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'Fișier invalid (nu e JSON).' }, 400); }
   const tables = body && body.tables;
@@ -231,8 +223,7 @@ export async function siteContentGet(request, env) {
   } catch (e) {}
   return json({ content });
 }
-export async function siteContentSet(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
+export async function siteContentSet(request, env) {
   let body = {};
   try { body = await request.json(); } catch (e) {}
   const content = body && body.content;
@@ -259,7 +250,6 @@ async function logBackup(env, kind, r) {
 }
 
 export async function backupLog(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
   let results = [];
   try {
     const r = await env.DB.prepare('SELECT id, created_at, kind, status, bytes, statements, note FROM backup_log ORDER BY id DESC LIMIT 50').all();
@@ -270,7 +260,6 @@ export async function backupLog(request, env, ctx, user) {
 
 // Endpoint manual: buton „Trimite backup pe server".
 export async function backupPush(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
   const r = await pushToServer(env);
   await setSetting(env, 'backup_last_run', new Date().toISOString());
   await setSetting(env, 'backup_last_status', r.ok ? 'ok' : 'fail');
@@ -282,7 +271,6 @@ export async function backupPush(request, env, ctx, user) {
 
 // Citește setările de backup automat.
 export async function backupSettingsGet(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
   const interval = Number(await getSetting(env, 'backup_interval_hours', '0')) || 0;
   return json({
     interval_hours: interval,
@@ -295,7 +283,6 @@ export async function backupSettingsGet(request, env, ctx, user) {
 
 // Setează intervalul de backup automat.
 export async function backupSettingsSet(request, env, ctx, user) {
-  const no = superOnly(user); if (no) return no;
   let body = {};
   try { body = await request.json(); } catch (e) {}
   const h = Number(body && body.interval_hours);

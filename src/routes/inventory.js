@@ -2,8 +2,7 @@
 import { json, error, csv, readJson } from '../lib/http.js';
 
 // Stoc curent, agregat + detaliat pe locație
-export async function stock(request, env, ctx, user) {
-  const co = user.company;
+export async function stock(request, env) {
   const url = new URL(request.url);
   const productId = url.searchParams.get('product_id');
   let sql = `
@@ -13,10 +12,10 @@ export async function stock(request, env, ctx, user) {
     FROM inventory i
     JOIN products p  ON p.id = i.product_id
     JOIN locations l ON l.id = i.location_id
-    WHERE i.quantity <> 0 AND p.company_id = ?`;
+    WHERE i.quantity <> 0`;
   const clientId = url.searchParams.get('client_id');
   const warehouseId = url.searchParams.get('warehouse_id');
-  const binds = [co];
+  const binds = [];
   if (productId) { sql += ' AND p.id = ?'; binds.push(Number(productId)); }
   if (clientId) { sql += ' AND p.client_id = ?'; binds.push(Number(clientId)); }
   if (warehouseId) { sql += ' AND l.warehouse_id = ?'; binds.push(Number(warehouseId)); }
@@ -26,8 +25,7 @@ export async function stock(request, env, ctx, user) {
 }
 
 // Stoc total per produs (pentru dashboard / listă). Opțional filtrat pe client.
-export async function summary(request, env, ctx, user) {
-  const co = user.company;
+export async function summary(request, env) {
   const url = new URL(request.url);
   const clientId = url.searchParams.get('client_id');
   const warehouseId = url.searchParams.get('warehouse_id');
@@ -40,8 +38,8 @@ export async function summary(request, env, ctx, user) {
     FROM products p
     LEFT JOIN inventory i ON i.product_id = p.id`;
   if (warehouseId) sql += ' LEFT JOIN locations l ON l.id = i.location_id';
-  sql += ' WHERE p.active = 1 AND p.company_id = ?';
-  const binds = [co];
+  sql += ' WHERE p.active = 1';
+  const binds = [];
   if (clientId) { sql += ' AND p.client_id = ?'; binds.push(Number(clientId)); }
   if (warehouseId) { sql += ' AND l.warehouse_id = ?'; binds.push(Number(warehouseId)); }
   sql += ' GROUP BY p.id ORDER BY p.name';
@@ -50,8 +48,7 @@ export async function summary(request, env, ctx, user) {
   return json({ summary: results });
 }
 
-export async function movements(request, env, ctx, user) {
-  const co = user.company;
+export async function movements(request, env) {
   const url = new URL(request.url);
   const limit = Math.min(Number(url.searchParams.get('limit')) || 100, 500);
   const { results } = await env.DB.prepare(`
@@ -60,21 +57,13 @@ export async function movements(request, env, ctx, user) {
     JOIN products p  ON p.id = m.product_id
     JOIN locations l ON l.id = m.location_id
     LEFT JOIN users u ON u.id = m.user_id
-    WHERE p.company_id = ?
     ORDER BY m.created_at DESC, m.id DESC
-    LIMIT ?`).bind(co, limit).all();
+    LIMIT ?`).bind(limit).all();
   return json({ movements: results });
 }
 
-// Helper intern: aplică o mișcare (delta poate fi + sau −), cu verificare de stoc.
-// company_id izolează pe firmă: produsul și locația trebuie să aparțină firmei,
-// iar rândurile noi de inventar/mișcare se ștampilează cu firma.
-async function applyMovement(env, { product_id, location_id, delta, type, reference, note, user_id, lot, eff_date, company_id }) {
-  if (company_id) {
-    const okP = await env.DB.prepare('SELECT id FROM products WHERE id = ? AND company_id = ?').bind(product_id, company_id).first();
-    const okL = await env.DB.prepare('SELECT id FROM locations WHERE id = ? AND company_id = ?').bind(location_id, company_id).first();
-    if (!okP || !okL) throw new Error('Produs sau locație inexistentă pentru firmă');
-  }
+// Helper intern: aplică o mișcare (delta poate fi + sau −), cu verificare de stoc
+async function applyMovement(env, { product_id, location_id, delta, type, reference, note, user_id, lot, eff_date }) {
   const cur = await env.DB.prepare('SELECT quantity FROM inventory WHERE product_id = ? AND location_id = ?')
     .bind(product_id, location_id).first();
   const current = cur?.quantity || 0;
@@ -83,14 +72,14 @@ async function applyMovement(env, { product_id, location_id, delta, type, refere
   }
   await env.DB.batch([
     env.DB.prepare(`
-      INSERT INTO inventory (product_id, location_id, quantity, company_id) VALUES (?, ?, ?, ?)
+      INSERT INTO inventory (product_id, location_id, quantity) VALUES (?, ?, ?)
       ON CONFLICT(product_id, location_id)
       DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')`)
-      .bind(product_id, location_id, delta, company_id || null),
+      .bind(product_id, location_id, delta),
     env.DB.prepare(`
-      INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, lot, eff_date, company_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(product_id, location_id, type, delta, reference || null, note || null, user_id || null, lot || null, eff_date || null, company_id || null),
+      INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, lot, eff_date)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(product_id, location_id, type, delta, reference || null, note || null, user_id || null, lot || null, eff_date || null),
   ]);
 }
 
@@ -102,7 +91,7 @@ export async function receive(request, env, ctx, user) {
     await applyMovement(env, {
       product_id: Number(b.product_id), location_id: Number(b.location_id),
       delta: qty, type: 'inbound', reference: b.reference, note: b.note, user_id: user.sub,
-      lot: b.lot, eff_date: b.eff_date, company_id: user.company,
+      lot: b.lot, eff_date: b.eff_date,
     });
     return json({ ok: true });
   } catch (e) { return error(String(e.message || e), 400); }
@@ -116,7 +105,6 @@ export async function ship(request, env, ctx, user) {
     await applyMovement(env, {
       product_id: Number(b.product_id), location_id: Number(b.location_id),
       delta: -qty, type: 'outbound', reference: b.reference, note: b.note, user_id: user.sub,
-      company_id: user.company,
     });
     return json({ ok: true });
   } catch (e) { return error(String(e.message || e), 400); }
@@ -126,12 +114,9 @@ export async function ship(request, env, ctx, user) {
 // stoc (în ordine, cea mai plină prima). Pentru butonul „s-a schimbat/consumat".
 export async function consume(request, env, ctx, user) {
   const b = await readJson(request);
-  const co = user.company;
   const pid = Number(b?.product_id);
   const qty = Math.floor(Number(b?.quantity) || 0);
   if (!pid || qty <= 0) return error('product_id și cantitate > 0 obligatorii', 400);
-  const prod = await env.DB.prepare('SELECT id FROM products WHERE id = ? AND company_id = ?').bind(pid, co).first();
-  if (!prod) return error('Produs inexistent', 404);
   const { results: rows } = await env.DB.prepare(
     'SELECT location_id, quantity FROM inventory WHERE product_id = ? AND quantity > 0 ORDER BY quantity DESC'
   ).bind(pid).all();
@@ -143,7 +128,7 @@ export async function consume(request, env, ctx, user) {
     if (rem <= 0) break;
     const take = Math.min(Number(r.quantity) || 0, rem);
     stmts.push(env.DB.prepare("UPDATE inventory SET quantity = quantity - ?, updated_at = datetime('now') WHERE product_id = ? AND location_id = ?").bind(take, pid, r.location_id));
-    stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, 'outbound', ?, 'CONSUM', 'consum consumabil', ?, ?)").bind(pid, r.location_id, -take, user.sub, co));
+    stmts.push(env.DB.prepare("INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, 'outbound', ?, 'CONSUM', 'consum consumabil', ?)").bind(pid, r.location_id, -take, user.sub));
     rem -= take;
   }
   await env.DB.batch(stmts);
@@ -160,7 +145,6 @@ export async function adjust(request, env, ctx, user) {
     await applyMovement(env, {
       product_id: Number(b.product_id), location_id: Number(b.location_id),
       delta, type: 'adjust', reference: b.reference, note: b.note || 'ajustare manuală', user_id: user.sub,
-      company_id: user.company,
     });
     return json({ ok: true });
   } catch (e) { return error(String(e.message || e), 400); }
@@ -177,12 +161,10 @@ export async function transfer(request, env, ctx, user) {
     await applyMovement(env, {
       product_id: Number(b.product_id), location_id: Number(b.from_location_id),
       delta: -qty, type: 'transfer', reference: b.reference, note: `transfer către loc #${b.to_location_id}`, user_id: user.sub,
-      company_id: user.company,
     });
     await applyMovement(env, {
       product_id: Number(b.product_id), location_id: Number(b.to_location_id),
       delta: qty, type: 'transfer', reference: b.reference, note: `transfer din loc #${b.from_location_id}`, user_id: user.sub,
-      company_id: user.company,
     });
     return json({ ok: true });
   } catch (e) { return error(String(e.message || e), 400); }
@@ -191,12 +173,11 @@ export async function transfer(request, env, ctx, user) {
 // Mută TOT stocul dintr-o locație în alta (toate produsele, cantitățile întregi), dintr-o singură operație.
 export async function transferLocation(request, env, ctx, user) {
   const b = await readJson(request);
-  const co = user.company;
   const from = Number(b?.from_location_id), to = Number(b?.to_location_id);
   if (!from || !to) return error('from_location_id și to_location_id obligatorii', 400);
   if (from === to) return error('Locațiile trebuie să difere', 400);
-  const src = await env.DB.prepare('SELECT id FROM locations WHERE id = ? AND company_id = ?').bind(from, co).first();
-  const dst = await env.DB.prepare('SELECT id FROM locations WHERE id = ? AND company_id = ?').bind(to, co).first();
+  const src = await env.DB.prepare('SELECT id FROM locations WHERE id = ?').bind(from).first();
+  const dst = await env.DB.prepare('SELECT id FROM locations WHERE id = ?').bind(to).first();
   if (!src) return error('Locația sursă inexistentă', 404);
   if (!dst) return error('Locația destinație inexistentă', 404);
 
@@ -205,15 +186,15 @@ export async function transferLocation(request, env, ctx, user) {
 
   const note = 'mutare locație #' + from + ' → #' + to;
   const stmts = [];
-  const upsert = 'INSERT INTO inventory (product_id, location_id, quantity, company_id) VALUES (?, ?, ?, ?) ' +
+  const upsert = 'INSERT INTO inventory (product_id, location_id, quantity) VALUES (?, ?, ?) ' +
     "ON CONFLICT(product_id, location_id) DO UPDATE SET quantity = quantity + excluded.quantity, updated_at = datetime('now')";
-  const mov = 'INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+  const mov = 'INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)';
   for (const r of rows) {
     const q = Number(r.quantity);
-    stmts.push(env.DB.prepare(upsert).bind(r.product_id, from, -q, co));
-    stmts.push(env.DB.prepare(upsert).bind(r.product_id, to, q, co));
-    stmts.push(env.DB.prepare(mov).bind(r.product_id, from, 'transfer', -q, 'MUTARE', note, user.sub, co));
-    stmts.push(env.DB.prepare(mov).bind(r.product_id, to, 'transfer', q, 'MUTARE', note, user.sub, co));
+    stmts.push(env.DB.prepare(upsert).bind(r.product_id, from, -q));
+    stmts.push(env.DB.prepare(upsert).bind(r.product_id, to, q));
+    stmts.push(env.DB.prepare(mov).bind(r.product_id, from, 'transfer', -q, 'MUTARE', note, user.sub));
+    stmts.push(env.DB.prepare(mov).bind(r.product_id, to, 'transfer', q, 'MUTARE', note, user.sub));
   }
   await env.DB.batch(stmts);
   return json({ ok: true, moved_products: rows.length });
@@ -222,39 +203,37 @@ export async function transferLocation(request, env, ctx, user) {
 // Resetează stocul la 0 (toate produsele sau doar ale unui client). Distructiv — doar admin.
 // Înregistrează o mișcare de ajustare (referință RESET) pentru fiecare poziție, ca audit.
 export async function resetAll(request, env, ctx, user) {
-  const co = user.company;
   const b = await readJson(request);
   if (b?.confirm !== 'RESET') return error('Confirmare lipsă (confirm:"RESET").', 400);
   const clientId = b?.client_id ? Number(b.client_id) : null;
 
-  // Întotdeauna limitat la firma curentă (JOIN products pentru company_id).
-  let sql = 'SELECT i.product_id, i.location_id, i.quantity FROM inventory i JOIN products p ON p.id = i.product_id WHERE i.quantity <> 0 AND p.company_id = ?';
-  const binds = [co];
-  if (clientId) { sql += ' AND p.client_id = ?'; binds.push(clientId); }
+  let sql = 'SELECT i.product_id, i.location_id, i.quantity FROM inventory i';
+  const binds = [];
+  if (clientId) { sql += ' JOIN products p ON p.id = i.product_id WHERE i.quantity <> 0 AND p.client_id = ?'; binds.push(clientId); }
+  else { sql += ' WHERE i.quantity <> 0'; }
   const { results: rows } = await env.DB.prepare(sql).bind(...binds).all();
   if (!rows.length) return json({ ok: true, zeroed: 0 });
 
-  const movSql = 'INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id, company_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+  const movSql = 'INSERT INTO stock_movements (product_id, location_id, type, quantity, reference, note, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)';
   const CH = 40;
   for (let i = 0; i < rows.length; i += CH) {
     const batch = rows.slice(i, i + CH).map((r) =>
-      env.DB.prepare(movSql).bind(r.product_id, r.location_id, 'adjust', -Number(r.quantity), 'RESET', 'reset stoc la 0', user.sub, co));
+      env.DB.prepare(movSql).bind(r.product_id, r.location_id, 'adjust', -Number(r.quantity), 'RESET', 'reset stoc la 0', user.sub));
     await env.DB.batch(batch);
   }
   if (clientId) {
-    await env.DB.prepare("UPDATE inventory SET quantity = 0, updated_at = datetime('now') WHERE quantity <> 0 AND product_id IN (SELECT id FROM products WHERE company_id = ? AND client_id = ?)").bind(co, clientId).run();
+    await env.DB.prepare("UPDATE inventory SET quantity = 0, updated_at = datetime('now') WHERE quantity <> 0 AND product_id IN (SELECT id FROM products WHERE client_id = ?)").bind(clientId).run();
   } else {
-    await env.DB.prepare("UPDATE inventory SET quantity = 0, updated_at = datetime('now') WHERE quantity <> 0 AND product_id IN (SELECT id FROM products WHERE company_id = ?)").bind(co).run();
+    await env.DB.prepare("UPDATE inventory SET quantity = 0, updated_at = datetime('now') WHERE quantity <> 0").run();
   }
   return json({ ok: true, zeroed: rows.length });
 }
 
-export async function exportStockCsv(request, env, ctx, user) {
-  const co = user.company;
+export async function exportStockCsv(request, env) {
   const { results } = await env.DB.prepare(`
     SELECT p.sku, p.name, l.code AS location, i.quantity, i.updated_at
     FROM inventory i JOIN products p ON p.id = i.product_id JOIN locations l ON l.id = i.location_id
-    WHERE i.quantity <> 0 AND p.company_id = ? ORDER BY p.name, l.code`).bind(co).all();
+    WHERE i.quantity <> 0 ORDER BY p.name, l.code`).all();
   const rows = [['sku', 'produs', 'locatie', 'cantitate', 'actualizat']];
   for (const r of results) rows.push([r.sku, r.name, r.location, r.quantity, r.updated_at]);
   return csv(rows, 'stoc.csv');

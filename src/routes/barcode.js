@@ -15,8 +15,7 @@ async function ensureCache(env) {
   cacheReady = true;
 }
 
-export async function lookup(request, env, ctx, user) {
-  const co = user.company;
+export async function lookup(request, env) {
   const url = new URL(request.url);
   const code = (url.searchParams.get('code') || '').trim();
   if (!code) return error('Parametrul code e obligatoriu', 400);
@@ -31,7 +30,7 @@ export async function lookup(request, env, ctx, user) {
 
   // 1b) produs deja existent în catalog (cu acest cod de bare)
   try {
-    const p = await env.DB.prepare('SELECT name, category FROM products WHERE barcode = ? AND active = 1 AND company_id = ?').bind(code, co).first();
+    const p = await env.DB.prepare('SELECT name, category FROM products WHERE barcode = ? AND active = 1').bind(code).first();
     if (p && p.name) return json({ found: true, name: p.name, brand: null, category: p.category, source: 'produs existent' });
   } catch (e) { /* nimic */ }
 

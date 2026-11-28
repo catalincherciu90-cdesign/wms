@@ -274,14 +274,11 @@ export function renderUI() {
 if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("/sw.js").catch(function(){}); }); }
 var API = "";
 var token = localStorage.getItem("wms_token") || null;
-// Firma activă aleasă de un super-admin (comutator multi-firmă). Se trimite ca antet
-// X-Company-Id; serverul o ignoră pentru utilizatorii care nu sunt super.
-var activeCompany = localStorage.getItem("wms_company") || null;
 var me = null;
 var view = "dashboard";
 var cache = {};
 
-var APP_VERSION = "v156";
+var APP_VERSION = "v157";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -297,7 +294,6 @@ function api(method, path, body){
   var opts = { method: method, headers: {} };
   var hadToken = !!token;
   if (token) opts.headers["Authorization"] = "Bearer " + token;
-  if (activeCompany) opts.headers["X-Company-Id"] = activeCompany;
   if (body){ opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
   var isAuthEndpoint = path.indexOf("/api/auth/login")===0 || path.indexOf("/api/auth/qr")===0;
   return fetch(API + path, opts).then(function(r){
@@ -1073,10 +1069,9 @@ var NAV = [
   ["reports","Rapoarte","gestionar_sef"],
   ["commercial","Comercial","gestionar_sef"],
   ["services","Servicii","admin"],
-  ["companies","Firme","admin",true],
   ["users","Utilizatori","admin"],
-  ["settings","Setări site","admin",true],
-  ["backup","Backup","admin",true],
+  ["settings","Setări site","admin"],
+  ["backup","Backup","admin"],
   ["tutorial","Tutorial / Ghid","user_zebra"]
 ];
 
@@ -1085,7 +1080,7 @@ function navLink(item){
 }
 function renderApp(){
   var nav = NAV.map(function(n){
-    if(Array.isArray(n)){ var ok = can(n[2]) && (!n[3] || (me&&me.is_super)); return ok ? navLink(n) : ""; }
+    if(Array.isArray(n)){ return can(n[2]) ? navLink(n) : ""; }
     var kids = n.items.filter(function(it){ return can(it[2]); });
     if(!kids.length) return "";
     var open = kids.some(function(it){ return it[0]===view; });
@@ -1096,43 +1091,17 @@ function renderApp(){
     + '<div class="mtop"><button class="burger" onclick="toggleMenu()" aria-label="Meniu">'+svgIcon("menu")+'</button><img src="/assets/logo.png" alt="WSD Logistics"></div>'
     + '<div class="drawer-bg" onclick="closeMenu()"></div>'
     + '<aside>'
-    + '<div style="padding:10px 12px 10px"><img src="/assets/logo.png" alt="WSD Logistics" style="width:100%;max-width:150px;display:block"></div>'
-    + '<div style="padding:0 12px 12px;border-bottom:1px solid var(--border);margin-bottom:8px">'
-      + '<div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase">WMS Multimarcă</div>'
-      + '<div style="font-size:14px;font-weight:800;color:var(--text);margin-top:1px">'+esc((me&&me.company_name)||"WSD")+'</div>'
-    + '</div>'
+    + '<div style="padding:10px 12px 14px"><img src="/assets/logo.png" alt="WSD Logistics" style="width:100%;max-width:150px;display:block"></div>'
     + nav
     + '<button class="ghost sm" style="margin:8px 6px 2px" onclick="scanCamera(handleScanResult)">📷 Scanează</button>'
     + '<a class="ghost sm" href="/instalare" target="_blank" style="margin:2px 6px;text-align:center;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--text);font-weight:600;font-size:12.5px;display:block">📲 Instalare Zebra (QR)</a>'
     + '<div style="flex:1"></div>'
-    + (me && me.is_super ? '<div id="coSwitch" style="padding:6px 10px"></div>' : '')
     + '<div class="muted" style="padding:8px 12px;font-size:12px">'+esc(me.name)+'<br><span class="pill mut">'+esc(roleLabel(me.role))+'</span> <span class="muted" style="font-size:10px">'+APP_VERSION+'</span></div>'
     + '<button class="ghost sm" onclick="logout()">Ieșire</button>'
     + '</aside><main id="main"></main>'
     + '</div>';
-  try{ document.title = "WMS · " + ((me&&me.company_name)||"WSD") + " — Multimarcă"; }catch(e){}
   ensureBot();
-  if(me && me.is_super) fillCompanySwitcher();
 }
-
-// Comutator de firmă (doar super-admin): alege firma activă → datele se reîncarcă pe firma aleasă.
-function fillCompanySwitcher(){
-  var box=el("coSwitch"); if(!box) return;
-  api("GET","/api/companies").then(function(d){
-    var list=d.companies||[]; window.__companies=list;
-    var cur=activeCompany||String(d.active_company||1);
-    var opts=list.map(function(c){ return '<option value="'+c.id+'"'+((String(c.id)===String(cur))?' selected':'')+'>'+esc(c.name)+(c.active?'':' (inactivă)')+'</option>'; }).join("");
-    box.innerHTML='<div class="muted" style="font-size:10px;margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em">Firmă activă</div>'
-      + '<select onchange="switchCompany(this.value)" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-weight:700">'+opts+'</select>'
-      + '<button class="ghost sm" style="width:100%;margin-top:5px" onclick="go(\\'companies\\')">⚙ Gestionează firme</button>';
-  }).catch(function(){ box.innerHTML=''; });
-}
-window.switchCompany = function(v){
-  if(!v) return;
-  activeCompany=String(v); try{ localStorage.setItem("wms_company",activeCompany); }catch(e){}
-  toast("Comut pe firma selectată…");
-  setTimeout(function(){ location.reload(); }, 300);
-};
 // Widgetul asistent trăiește pe <body>, în afara #root — ca să NU se piardă conversația
 // când navighezi (go() rescrie #root). Îl creăm o singură dată.
 function ensureBot(){
@@ -2727,55 +2696,6 @@ window.userForm = function(id){
     });
 };
 
-/* ---------------- Firme (multi-tenant, doar super-admin) ---------------- */
-VIEWS.companies = function(){
-  if(!(me && me.is_super)){ setMain(topbar("Firme") + '<div class="card" style="padding:20px">Acces permis doar super-administratorului.</div>'); return; }
-  setMain(topbar("Firme", '<button onclick="companyForm()">+ Firmă nouă</button>')
-    + '<div class="card" style="padding:14px;margin-bottom:12px"><div class="muted" style="font-size:13px">Fiecare firmă are datele complet separate (produse, stoc, comenzi, clienți, utilizatori). Comută firma activă din colțul de jos al meniului. Firma curentă: <b>'+esc(me.company_name||("#"+me.company_id))+'</b>.</div></div>'
-    + '<div class="card" id="cotbl">…</div>');
-  api("GET","/api/companies").then(function(d){
-    window.__companies=d.companies||[];
-    var rows=(d.companies||[]).map(function(c){
-      var isActive = String(c.id)===String(activeCompany||d.active_company||1);
-      return '<tr><td><b>'+esc(c.name)+'</b>'+(isActive?' <span class="pill good">activă acum</span>':'')+'</td>'
-        +'<td class="right">'+esc(c.user_count||0)+'</td>'
-        +'<td class="right">'+esc(c.product_count||0)+'</td>'
-        +'<td>'+(c.active?'<span class="pill good">activă</span>':'<span class="pill bad">inactivă</span>')+'</td>'
-        +'<td class="right">'+(isActive?'':'<button class="ghost sm" onclick="switchCompany('+c.id+')">Comută aici</button> ')
-          +'<button class="ghost sm" onclick="companyForm('+c.id+')">Edit</button></td></tr>';
-    }).join("");
-    el("cotbl").innerHTML='<table><thead><tr><th>Firmă</th><th class="right">Utilizatori</th><th class="right">Produse</th><th>Status</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan=5 class="muted center">Nicio firmă</td></tr>')+'</tbody></table>';
-  }).catch(function(e){ el("cotbl").innerHTML='<div class="muted">'+esc(e.message||e)+'</div>'; });
-};
-window.companyForm = function(id){
-  var c = id ? (window.__companies||[]).find(function(x){return x.id===id;}) : null;
-  if(id){
-    modal("Editează firma",
-      field("Nume firmă","co_name",(c&&c.name)||"","","text","Denumirea firmei.")
-      + '<div class="field"><label>Status</label><select id="co_active"><option value="1"'+((c&&c.active)?' selected':'')+'>Activă</option><option value="0"'+((c&&!c.active)?' selected':'')+'>Inactivă</option></select></div>',
-      function(){
-        api("PUT","/api/companies/"+id,{ name:el("co_name").value, active:el("co_active").value==="1" })
-          .then(function(){ closeModal(); toast("Salvat"); go("companies"); }).catch(function(e){ toast(e.message,"bad"); });
-      });
-    return;
-  }
-  modal("Firmă nouă",
-    field("Nume firmă","co_name","","","text","Denumirea noii firme (ex: ACME Logistics).")
-    + '<div class="muted" style="margin:10px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em">Primul administrator (opțional)</div>'
-    + fhint("Dacă completezi, se creează și contul de admin al firmei. Îl poți crea și mai târziu din Utilizatori (după ce comuți pe firma nouă).")
-    + field("Nume admin","co_an","","","text","")
-    + field("Email admin","co_ae","","","email","")
-    + field("Parolă admin","co_ap","","","password",""),
-    function(){
-      var body={ name:el("co_name").value, admin_name:el("co_an").value||undefined, admin_email:el("co_ae").value||undefined, admin_password:el("co_ap").value||undefined };
-      api("POST","/api/companies",body).then(function(d){
-        closeModal();
-        if(d.admin_error) toast(d.admin_error,"bad"); else toast("Firmă creată"+(d.admin?" + admin":""));
-        go("companies");
-      }).catch(function(e){ toast(e.message,"bad"); });
-    });
-};
-
 /* ---------------- Paleți (staff) ---------------- */
 VIEWS.pallets = function(){
   var addBtn = can("operator") ? '<button class="ghost" onclick="palletSplitUI()">✂️ Spargere / mutare</button> <button onclick="palletForm()">+ Palet</button>' : '';
@@ -3491,8 +3411,7 @@ window.boxLabelsPdf = function(){
   }
 };
 window.viewAviz = function(id){
-  var _h = token?{Authorization:"Bearer "+token}:{}; if(activeCompany) _h["X-Company-Id"]=activeCompany;
-  fetch(API+"/api/pallets/"+id+"/aviz",{ headers: _h })
+  fetch(API+"/api/pallets/"+id+"/aviz",{ headers: token?{Authorization:"Bearer "+token}:{} })
     .then(function(r){ if(!r.ok) throw new Error("Nu am putut încărca avizul"); return r.blob(); })
     .then(function(b){ var u=URL.createObjectURL(b); window.open(u,"_blank"); setTimeout(function(){URL.revokeObjectURL(u);},60000); })
     .catch(function(e){ toast(e.message,"bad"); });
