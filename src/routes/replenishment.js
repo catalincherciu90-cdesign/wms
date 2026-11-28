@@ -9,7 +9,8 @@ const URGENT_DAYS = 7;    // sub atât = Urgent
 const SOON_DAYS = 21;     // sub atât = Soon
 const TARGET_COVER_DAYS = 30; // ținta de acoperire la comandă
 
-export async function needs(request, env) {
+export async function needs(request, env, ctx, user) {
+  const co = user.company;
   const url = new URL(request.url);
   const windowDays = Math.max(7, Math.min(365, Number(url.searchParams.get('window')) || WINDOW_DAYS));
 
@@ -18,16 +19,16 @@ export async function needs(request, env) {
             pa.name AS supplier_name,
             (SELECT COALESCE(SUM(quantity),0) FROM inventory WHERE product_id = p.id) AS stock
      FROM products p LEFT JOIN partners pa ON pa.id = p.supplier_id
-     WHERE p.active = 1`
-  ).all();
+     WHERE p.active = 1 AND p.company_id = ?`
+  ).bind(co).all();
 
   // cerere (ieșiri) pe produs în fereastră — ieșirile sunt stocate cu cantitate negativă
   const { results: dem } = await env.DB.prepare(
     `SELECT product_id, COALESCE(SUM(-quantity),0) AS sold
      FROM stock_movements
-     WHERE type = 'outbound' AND created_at >= datetime('now', ?)
+     WHERE type = 'outbound' AND company_id = ? AND created_at >= datetime('now', ?)
      GROUP BY product_id`
-  ).bind('-' + windowDays + ' day').all();
+  ).bind(co, '-' + windowDays + ' day').all();
   const demandMap = {};
   for (const d of dem) demandMap[d.product_id] = Number(d.sold) || 0;
 

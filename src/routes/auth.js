@@ -9,22 +9,25 @@ export async function login(request, env) {
 
   // 1) cont de staff (users)
   const user = await env.DB.prepare(
-    'SELECT id, email, name, password_hash, role, active FROM users WHERE email = ?'
+    'SELECT id, email, name, password_hash, role, active, company_id, is_super FROM users WHERE email = ?'
   ).bind(email).first();
   if (user && user.active && await verifyPassword(body.password, user.password_hash)) {
-    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, role: user.role }, jwtSecret(env));
-    return json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+    const company_id = Number(user.company_id) || 1;
+    const is_super = user.is_super ? 1 : 0;
+    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, role: user.role, company_id, is_super }, jwtSecret(env));
+    return json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role, company_id, is_super } });
   }
 
   // 2) cont de client (client_users) — acces la portal
   try {
     const cu = await env.DB.prepare(
-      'SELECT id, client_id, email, name, password_hash, active FROM client_users WHERE email = ?'
+      'SELECT id, client_id, email, name, password_hash, active, company_id FROM client_users WHERE email = ?'
     ).bind(email).first();
     if (cu && cu.active && await verifyPassword(body.password, cu.password_hash)) {
-      const payload = { sub: cu.id, email: cu.email, name: cu.name, role: 'client', kind: 'client', client_id: cu.client_id };
+      const company_id = Number(cu.company_id) || 1;
+      const payload = { sub: cu.id, email: cu.email, name: cu.name, role: 'client', kind: 'client', client_id: cu.client_id, company_id, is_super: 0 };
       const token = await signJWT(payload, jwtSecret(env));
-      return json({ token, user: { id: cu.id, email: cu.email, name: cu.name, role: 'client', kind: 'client', client_id: cu.client_id } });
+      return json({ token, user: { id: cu.id, email: cu.email, name: cu.name, role: 'client', kind: 'client', client_id: cu.client_id, company_id } });
     }
   } catch (e) { /* tabelul client_users poate lipsi la prima rulare */ }
 
@@ -32,7 +35,17 @@ export async function login(request, env) {
 }
 
 export async function me(request, env, ctx, user) {
-  return json({ user: { id: user.sub, email: user.email, name: user.name, role: user.role, kind: user.kind || 'staff', client_id: user.client_id || null } });
+  const co = user.company || Number(user.company_id) || 1;
+  let companyName = null;
+  try {
+    const r = await env.DB.prepare('SELECT name FROM companies WHERE id = ?').bind(co).first();
+    companyName = r ? r.name : null;
+  } catch (e) {}
+  return json({ user: {
+    id: user.sub, email: user.email, name: user.name, role: user.role,
+    kind: user.kind || 'staff', client_id: user.client_id || null,
+    is_super: user.is_super ? 1 : 0, company_id: co, company_name: companyName,
+  } });
 }
 
 // Prefix pentru payload-ul QR de conectare (ca să nu logheze din greșeală un cod oarecare).
@@ -56,10 +69,12 @@ export async function qrLogin(request, env) {
   let user = null;
   try {
     user = await env.DB.prepare(
-      'SELECT id, email, name, role, active FROM users WHERE login_token = ?'
+      'SELECT id, email, name, role, active, company_id, is_super FROM users WHERE login_token = ?'
     ).bind(tok).first();
   } catch (e) { /* coloana login_token poate lipsi înainte de migrare */ }
   if (!user || !user.active) return error('Cod QR invalid sau utilizator inactiv', 401);
-  const token = await signJWT({ sub: user.id, email: user.email, name: user.name, role: user.role }, jwtSecret(env));
-  return json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role } });
+  const company_id = Number(user.company_id) || 1;
+  const is_super = user.is_super ? 1 : 0;
+  const token = await signJWT({ sub: user.id, email: user.email, name: user.name, role: user.role, company_id, is_super }, jwtSecret(env));
+  return json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role, company_id, is_super } });
 }

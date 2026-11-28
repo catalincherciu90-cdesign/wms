@@ -36,6 +36,21 @@ export async function ensureSchema(env) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* există deja */ }
   }
 
+  // ───────── Multi-firmă (tenant): fiecare firmă cu datele ei, izolate ─────────
+  // Pasul 1 — fundația: creăm tabela `companies`, firma 1 = firma existentă, și
+  // adăugăm `company_id` pe toate tabelele cu date de firmă (toate rândurile → 1).
+  // Nu schimbă comportamentul: filtrarea pe firmă se adaugă în pașii următori.
+  try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS companies (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run(); } catch (e) {}
+  try { await env.DB.prepare("INSERT INTO companies (id, name) SELECT 1, COALESCE((SELECT value FROM settings WHERE key='company_name'), 'WSD Logistics') WHERE NOT EXISTS (SELECT 1 FROM companies WHERE id = 1)").run(); } catch (e) {}
+  const tenantTables = ['users', 'products', 'inventory', 'locations', 'warehouses', 'pallets', 'pallet_items', 'boxes', 'orders', 'order_lines', 'order_new_items', 'order_services', 'partners', 'clients', 'client_users', 'stock_movements', 'cmrs', 'offers', 'offer_lines', 'services', 'pack_configs', 'print_jobs', 'aviz_files'];
+  for (const t of tenantTables) {
+    try { await env.DB.prepare('ALTER TABLE ' + t + ' ADD COLUMN company_id INTEGER').run(); } catch (e) {}
+    try { await env.DB.prepare('UPDATE ' + t + ' SET company_id = 1 WHERE company_id IS NULL').run(); } catch (e) {}
+  }
+  // utilizatorii „super" văd/administrează toate firmele și pot comuta între ele.
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN is_super INTEGER NOT NULL DEFAULT 0').run(); } catch (e) {}
+  try { await env.DB.prepare("UPDATE users SET is_super = 1 WHERE role = 'admin'").run(); } catch (e) {}
+
   // coloane noi (ALTER aruncă dacă există deja)
   try { await env.DB.prepare('ALTER TABLE users ADD COLUMN login_token TEXT').run(); } catch (e) {} // conectare rapidă prin QR
   try { await env.DB.prepare('ALTER TABLE pallets ADD COLUMN colete INTEGER').run(); } catch (e) {} // nr. colete pe palet
