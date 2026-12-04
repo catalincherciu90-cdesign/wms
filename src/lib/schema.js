@@ -39,6 +39,7 @@ export async function ensureSchema(env) {
   // coloane noi (ALTER aruncă dacă există deja)
   try { await env.DB.prepare('ALTER TABLE users ADD COLUMN login_token TEXT').run(); } catch (e) {} // conectare rapidă prin QR
   try { await env.DB.prepare('ALTER TABLE users ADD COLUMN last_login TEXT').run(); } catch (e) {} // data/ora ultimei conectări (UTC)
+  try { await env.DB.prepare('ALTER TABLE users ADD COLUMN last_seen TEXT').run(); } catch (e) {} // heartbeat „online" (UTC)
   try { await env.DB.prepare('ALTER TABLE pallets ADD COLUMN colete INTEGER').run(); } catch (e) {} // nr. colete pe palet
   try { await env.DB.prepare('ALTER TABLE pallets ADD COLUMN lot TEXT').run(); } catch (e) {} // număr de lot
   try { await env.DB.prepare("ALTER TABLE pallets ADD COLUMN kind TEXT NOT NULL DEFAULT 'palet'").run(); } catch (e) {} // palet | colet

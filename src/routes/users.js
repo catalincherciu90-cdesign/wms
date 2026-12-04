@@ -74,3 +74,18 @@ export async function revokeLoginToken(request, env, ctx, user, params) {
   await env.DB.prepare('UPDATE users SET login_token = NULL WHERE id = ?').bind(id).run();
   return json({ ok: true });
 }
+
+// Prezență „online": fiecare cerere îi actualizează userului curent last_seen (heartbeat),
+// apoi întoarce utilizatorii activi văzuți în ultimele 2 minute. Fereastra de online e scurtă
+// ca lista să reflecte cine chiar e în aplicație acum.
+export async function presence(request, env, ctx, user) {
+  try { await env.DB.prepare("UPDATE users SET last_seen = datetime('now') WHERE id = ?").bind(user.sub).run(); } catch (e) {}
+  let results = [];
+  try {
+    const r = await env.DB.prepare(
+      "SELECT id, name, role, last_seen FROM users WHERE active = 1 AND last_seen IS NOT NULL AND last_seen >= datetime('now','-2 minutes') ORDER BY name"
+    ).all();
+    results = r.results || [];
+  } catch (e) {}
+  return json({ count: results.length, users: results });
+}

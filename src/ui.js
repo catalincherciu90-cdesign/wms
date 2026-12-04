@@ -191,6 +191,10 @@ export function renderUI() {
   aside details.navgroup .nav{padding-left:30px;font-size:13.5px}
   main{padding:24px 28px;overflow:auto;background:linear-gradient(180deg,#f3f5fb 0%,#eef1f8 100%)}
   .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+  .pres{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card,#fff);font-weight:700;font-size:12.5px;color:var(--text);cursor:pointer;user-select:none}
+  .pres:hover{border-color:var(--good,#16a34a)}
+  .pres-dot{width:8px;height:8px;border-radius:50%;background:var(--good,#16a34a);box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:presPulse 2s infinite}
+  @keyframes presPulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}70%{box-shadow:0 0 0 6px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
   h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em} h2{font-size:15px;margin:0 0 12px;font-weight:700}
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
   .kpi{padding:16px 18px 16px 20px;min-width:0;position:relative;overflow:hidden;transition:box-shadow .16s ease,transform .1s ease}
@@ -277,9 +281,11 @@ var token = localStorage.getItem("wms_token") || null;
 var me = null;
 var view = "dashboard";
 var suppressHash = false; // când go() schimbă singur hash-ul, ignorăm evenimentul onhashchange rezultat
+var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
+var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v159";
+var APP_VERSION = "v160";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -312,12 +318,12 @@ function can(min){ var o={viewer:1,user_zebra:2,operator:2,gestionar_sef:3,admin
 function roleLabel(r){ var m={admin:"Admin",gestionar_sef:"Gestionar șef",user_zebra:"User Zebra",operator:"Operator",viewer:"Viewer",client:"Client"}; return m[r]||r; }
 
 /* ---------------- Auth ---------------- */
-function logout(){ token=null; me=null; localStorage.removeItem("wms_token"); var bp=document.getElementById("botpanel"); if(bp) bp.remove(); var bf=document.querySelector(".botfab"); if(bf) bf.remove(); renderLanding(); }
+function logout(){ token=null; me=null; localStorage.removeItem("wms_token"); if(presTimer){ clearInterval(presTimer); presTimer=null; } presenceInfo={count:0,users:[]}; var bp=document.getElementById("botpanel"); if(bp) bp.remove(); var bf=document.querySelector(".botfab"); if(bf) bf.remove(); renderLanding(); }
 
 // După autentificare: portal pentru clienți, aplicația de operare pentru staff
 function enterApp(){
   if(me && (me.kind==="client" || me.role==="client")) renderPortal();
-  else { renderApp(); if(!handleHash()) go("dashboard"); }
+  else { renderApp(); if(!handleHash()) go("dashboard"); startPresence(); }
 }
 
 window.renderLogin = function(err){
@@ -1194,7 +1200,31 @@ window.go = function(v){
 function setMain(html){ document.getElementById("main").innerHTML = html; }
 window.toggleMenu = function(){ var a=el("app"); if(a) a.classList.toggle("menu-open"); };
 window.closeMenu = function(){ var a=el("app"); if(a) a.classList.remove("menu-open"); };
-function topbar(title, right){ return '<div class="topbar"><h1>'+esc(title)+'</h1><div class="row">'+(right||"")+'</div></div>'; }
+// ── Persoane online (badge sus pe pagină + heartbeat) ──────────────────────
+function presNames(){ return (presenceInfo.users||[]).map(function(u){ return u.name+(u.role?(" — "+roleLabel(u.role)):""); }).join(" · "); }
+function presInner(){ return '<span class="pres-dot"></span> '+(presenceInfo.count||0)+' online'; }
+function updatePresence(){
+  if(!me || me.kind==="client") return;
+  api("GET","/api/presence").then(function(d){
+    presenceInfo={ count:d.count||0, users:d.users||[] };
+    var e=el("presTop"); if(e){ e.innerHTML=presInner(); e.title=presNames(); }
+  }).catch(function(){});
+}
+function startPresence(){ if(presTimer) clearInterval(presTimer); updatePresence(); presTimer=setInterval(updatePresence, 45000); }
+window.showPresence = function(){
+  var list=(presenceInfo.users||[]);
+  var body = list.length
+    ? '<table><thead><tr><th>Nume</th><th>Rol</th><th>Activ de la</th></tr></thead><tbody>'
+      + list.map(function(u){
+          var t=""; try{ var dt=new Date(String(u.last_seen).replace(" ","T")+"Z"); if(!isNaN(dt.getTime())) t=dt.toLocaleTimeString("ro-RO",{hour:"2-digit",minute:"2-digit"}); }catch(e){}
+          return '<tr><td>'+esc(u.name)+'</td><td><span class="pill mut">'+esc(roleLabel(u.role))+'</span></td><td class="muted">'+esc(t)+'</td></tr>';
+        }).join("")
+      + '</tbody></table>'
+    : '<p class="muted">Nimeni online în acest moment.</p>';
+  modal("🟢 Persoane online ("+(presenceInfo.count||0)+")", body, function(){ closeModal(); });
+  var s=document.getElementById("modalSave"); if(s) s.textContent="Închide";
+};
+function topbar(title, right){ return '<div class="topbar"><h1>'+esc(title)+'</h1><div class="row"><span id="presTop" class="pres" title="'+esc(presNames())+'" onclick="showPresence()">'+presInner()+'</span>'+(right||"")+'</div></div>'; }
 
 /* ---------------- Views ---------------- */
 var VIEWS = {};

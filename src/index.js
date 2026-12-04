@@ -1,5 +1,5 @@
 // WMS — Cloudflare Worker (entry point + router)
-const APP_VERSION = 'v159';
+const APP_VERSION = 'v160';
 import { json, error, corsHeaders } from './lib/http.js';
 import { authenticate, hasRole } from './lib/auth.js';
 import { renderUI } from './ui.js';
@@ -36,6 +36,8 @@ const routes = [
   ['POST', '/api/auth/login', auth.login, null],
   ['POST', '/api/auth/qr', auth.qrLogin, null],
   ['GET', '/api/auth/me', auth.me, 'authed'],
+
+  ['GET', '/api/presence', users.presence, 'viewer'],
 
   ['GET', '/api/dashboard', dashboard.stats, 'viewer'],
 
