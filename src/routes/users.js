@@ -16,7 +16,7 @@ function normRole(r) {
 
 export async function list(request, env) {
   const { results } = await env.DB.prepare(
-    'SELECT id, email, name, role, active, created_at FROM users ORDER BY name'
+    'SELECT id, email, name, role, active, created_at, last_login FROM users ORDER BY name'
   ).all();
   return json({ users: results });
 }
