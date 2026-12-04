@@ -276,9 +276,10 @@ var API = "";
 var token = localStorage.getItem("wms_token") || null;
 var me = null;
 var view = "dashboard";
+var suppressHash = false; // când go() schimbă singur hash-ul, ignorăm evenimentul onhashchange rezultat
 var cache = {};
 
-var APP_VERSION = "v158";
+var APP_VERSION = "v159";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -1169,8 +1170,21 @@ function viewHelp(v){
   var h=HELP[v]; if(!h) return "";
   return '<details class="help"><summary>ℹ️ Cum funcționează — '+esc(h[0])+'</summary><div class="help-body">'+h[1]+'</div></details>';
 }
+// Rolul minim cerut de o vedere (din NAV) + dacă userul curent are acces.
+function navRole(v){
+  for(var i=0;i<NAV.length;i++){ var n=NAV[i];
+    if(Array.isArray(n)){ if(n[0]===v) return n[2]; }
+    else if(n.items){ for(var j=0;j<n.items.length;j++){ if(n.items[j][0]===v) return n.items[j][2]; } }
+  }
+  return null;
+}
+function navAllowed(v){ var r=navRole(v); return !r || can(r); }
+
 window.go = function(v){
-  view=v; renderApp(); var f=VIEWS[v]; if(f) f();
+  view=v;
+  // reflectă pagina în URL (#pagina) ca refresh-ul să revină aici, nu la dashboard
+  try{ var hv=(location.hash||"").replace(/^#/,""); if(hv!==v){ suppressHash=true; location.hash=v; } }catch(e){}
+  renderApp(); var f=VIEWS[v]; if(f) f();
   if(HELP[v]){
     var m=el("main"), tb=m&&m.querySelector(".topbar");
     if(tb){ var wrap=document.createElement("div"); wrap.innerHTML=viewHelp(v); var node=wrap.firstChild; if(node) tb.insertAdjacentElement("afterend", node); }
@@ -4753,6 +4767,8 @@ function handleHash(){
   var h=(location.hash||"").replace(/^#/,"");
   var m=h.match(/(?:^|&)loc=([^&]+)/); if(m){ locationView(decodeURIComponent(m[1])); return true; }
   m=h.match(/(?:^|&)sku=([^&]+)/); if(m){ productView(decodeURIComponent(m[1])); return true; }
+  // vedere simplă (#products, #orders, ...) — refresh/deep-link direct pe pagină
+  if(h && VIEWS[h] && navAllowed(h)){ go(h); return true; }
   return false;
 }
 
@@ -5115,7 +5131,7 @@ window.closeModal=function(){
 })();
 
 /* ---------------- Boot ---------------- */
-window.onhashchange=function(){ if(me && me.kind!=="client") handleHash(); };
+window.onhashchange=function(){ if(suppressHash){ suppressHash=false; return; } if(me && me.kind!=="client") handleHash(); };
 if(token){
   api("GET","/api/auth/me").then(function(d){ me=d.user; enterApp(); })
     .catch(function(){ token=null; me=null; localStorage.removeItem("wms_token"); loadSiteContent().then(renderLanding); });
