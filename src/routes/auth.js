@@ -12,6 +12,8 @@ export async function login(request, env) {
     'SELECT id, email, name, password_hash, role, active FROM users WHERE email = ?'
   ).bind(email).first();
   if (user && user.active && await verifyPassword(body.password, user.password_hash)) {
+    // marchează ultima conectare (UTC); nu blocăm login-ul dacă eșuează
+    try { await env.DB.prepare("UPDATE users SET last_login = datetime('now') WHERE id = ?").bind(user.id).run(); } catch (e) {}
     const token = await signJWT({ sub: user.id, email: user.email, name: user.name, role: user.role }, jwtSecret(env));
     return json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role } });
   }
@@ -60,6 +62,7 @@ export async function qrLogin(request, env) {
     ).bind(tok).first();
   } catch (e) { /* coloana login_token poate lipsi înainte de migrare */ }
   if (!user || !user.active) return error('Cod QR invalid sau utilizator inactiv', 401);
+  try { await env.DB.prepare("UPDATE users SET last_login = datetime('now') WHERE id = ?").bind(user.id).run(); } catch (e) {}
   const token = await signJWT({ sub: user.id, email: user.email, name: user.name, role: user.role }, jwtSecret(env));
   return json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role } });
 }

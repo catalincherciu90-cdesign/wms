@@ -278,7 +278,7 @@ var me = null;
 var view = "dashboard";
 var cache = {};
 
-var APP_VERSION = "v157";
+var APP_VERSION = "v158";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -2664,12 +2664,22 @@ VIEWS.users = function(){
   setMain(topbar("Utilizatori", '<button onclick="userForm()">+ Utilizator</button>') + '<div class="card" id="utbl">…</div>');
   api("GET","/api/users").then(function(d){
     cache.users=d.users;
+    // Ultima conectare: valoarea e UTC ("YYYY-MM-DD HH:MM:SS"); o afișăm în ora locală.
+    function fmtLogin(s){
+      if(!s) return '<span class="muted">niciodată</span>';
+      var dt=new Date(String(s).replace(' ','T')+'Z');
+      if(isNaN(dt.getTime())) return esc(s);
+      var dd=dt.toLocaleDateString('ro-RO',{day:'2-digit',month:'2-digit',year:'numeric'});
+      var tt=dt.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
+      return '<b>'+esc(dd)+'</b> <span class="muted">'+esc(tt)+'</span>';
+    }
     var rows=d.users.map(function(u){
       return '<tr><td>'+esc(u.name)+'</td><td>'+esc(u.email)+'</td><td><span class="pill mut">'+esc(roleLabel(u.role))+'</span></td>'
         +'<td>'+(u.active?'<span class="pill good">activ</span>':'<span class="pill bad">inactiv</span>')+'</td>'
+        +'<td>'+fmtLogin(u.last_login)+'</td>'
         +'<td class="right"><button class="ghost sm" onclick="userLoginQR('+u.id+')">▦ QR conectare</button> <button class="ghost sm" onclick="userForm('+u.id+')">Edit</button></td></tr>';
     }).join("");
-    el("utbl").innerHTML='<table><thead><tr><th>Nume</th><th>Email</th><th>Rol</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+    el("utbl").innerHTML='<table><thead><tr><th>Nume</th><th>Email</th><th>Rol</th><th>Status</th><th>Ultima conectare</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
   });
 };
 // Generează un badge QR de conectare rapidă pentru un operator (rotește tokenul; QR-urile vechi se invalidează).
