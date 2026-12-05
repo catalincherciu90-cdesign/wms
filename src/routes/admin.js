@@ -340,3 +340,54 @@ export async function cronRun(request, env) {
   }
   return json(r);
 }
+
+// ── Verificare stare (health) — doar citire, protejată cu cheie (settings.health_key) ──
+// Rulează aceleași verificări de integritate pe server și întoarce un raport JSON.
+// Folosit de verificarea zilnică automată. Public, dar necesită ?key=<health_key>.
+export async function health(request, env) {
+  const url = new URL(request.url);
+  const key = url.searchParams.get('key') || '';
+  const stored = await getSetting(env, 'health_key', '');
+  if (!stored) return json({ ok: false, error: 'health check neconfigurat (lipsă health_key în settings)' }, 503);
+  if (key !== stored) return json({ ok: false, error: 'cheie invalidă' }, 403);
+
+  const counts = await env.DB.prepare(`SELECT
+     (SELECT COUNT(*) FROM products WHERE active=1) products,
+     (SELECT COUNT(*) FROM inventory WHERE quantity<>0) inventory_nonzero,
+     (SELECT COALESCE(SUM(quantity),0) FROM inventory) inventory_total,
+     (SELECT COUNT(*) FROM locations WHERE active=1) locations,
+     (SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')) open_orders,
+     (SELECT COUNT(*) FROM stock_movements) movements,
+     (SELECT COUNT(*) FROM pallets WHERE status='stored') pallets_stored,
+     (SELECT COALESCE(SUM(quantity),0) FROM pallet_items) pallet_items_qty,
+     (SELECT COUNT(*) FROM boxes WHERE status='stored') boxes_stored,
+     (SELECT COALESCE(SUM(quantity),0) FROM boxes WHERE status='stored') boxes_qty,
+     (SELECT COUNT(*) FROM users WHERE active=1) users_active`).first();
+
+  const checks = await env.DB.prepare(`SELECT
+     (SELECT COUNT(*) FROM inventory i LEFT JOIN products p ON p.id=i.product_id WHERE p.id IS NULL) inv_orphan_product,
+     (SELECT COUNT(*) FROM inventory i LEFT JOIN locations l ON l.id=i.location_id WHERE l.id IS NULL) inv_orphan_location,
+     (SELECT COUNT(*) FROM inventory WHERE quantity<0) inv_negative,
+     (SELECT COUNT(*) FROM order_lines ol LEFT JOIN orders o ON o.id=ol.order_id WHERE o.id IS NULL) ol_orphan_order,
+     (SELECT COUNT(*) FROM order_lines ol LEFT JOIN products p ON p.id=ol.product_id WHERE p.id IS NULL) ol_orphan_product,
+     (SELECT COUNT(*) FROM stock_movements m LEFT JOIN products p ON p.id=m.product_id WHERE p.id IS NULL) sm_orphan_product,
+     (SELECT COUNT(*) FROM pallet_items pi LEFT JOIN pallets pa ON pa.id=pi.pallet_id WHERE pa.id IS NULL) pi_orphan_pallet,
+     (SELECT COUNT(*) FROM pallet_items pi LEFT JOIN products p ON p.id=pi.product_id WHERE p.id IS NULL) pi_orphan_product,
+     (SELECT COUNT(*) FROM (SELECT sku FROM products WHERE sku IS NOT NULL AND TRIM(sku)<>'' GROUP BY sku HAVING COUNT(*)>1)) dup_sku,
+     (SELECT COUNT(*) FROM (SELECT barcode FROM products WHERE barcode IS NOT NULL AND TRIM(barcode)<>'' GROUP BY barcode HAVING COUNT(*)>1)) dup_barcode,
+     (SELECT COUNT(*) FROM users WHERE role NOT IN ('admin','gestionar_sef','user_zebra')) bad_role`).first();
+
+  const mm = await env.DB.prepare(`SELECT COUNT(*) n FROM (
+     SELECT p.id FROM products p
+     WHERE (SELECT COALESCE(SUM(quantity),0) FROM inventory WHERE product_id=p.id)
+        <> (SELECT COALESCE(SUM(quantity),0) FROM stock_movements WHERE product_id=p.id))`).first();
+  checks.stock_vs_moves_mismatch = (mm && mm.n) || 0;
+
+  const warnings = [];
+  for (const kk of Object.keys(checks)) if (Number(checks[kk]) > 0) warnings.push(kk + ' = ' + checks[kk]);
+  if (Number(counts.inventory_total) === 0 && (Number(counts.pallet_items_qty) > 0 || Number(counts.boxes_qty) > 0)) {
+    warnings.push('inventar 0 dar paleți=' + counts.pallet_items_qty + ' buc / cutii=' + counts.boxes_qty + ' buc (reset nealiniat)');
+  }
+
+  return json({ ok: warnings.length === 0, generated: new Date().toISOString(), counts, checks, warnings });
+}
