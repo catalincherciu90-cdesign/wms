@@ -1,5 +1,5 @@
 // WMS — Cloudflare Worker (entry point + router)
-const APP_VERSION = 'v160';
+const APP_VERSION = 'v161';
 import { json, error, corsHeaders } from './lib/http.js';
 import { authenticate, hasRole } from './lib/auth.js';
 import { renderUI } from './ui.js';
@@ -38,6 +38,7 @@ const routes = [
   ['GET', '/api/auth/me', auth.me, 'authed'],
 
   ['GET', '/api/presence', users.presence, 'viewer'],
+  ['GET', '/api/health', admin.health, null], // verificare stare (protejată cu ?key=)
 
   ['GET', '/api/dashboard', dashboard.stats, 'viewer'],
 
