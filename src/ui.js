@@ -217,7 +217,10 @@ export function renderUI() {
   .toolbar .spacer{flex:1}
   .muted{color:var(--muted)} .right{text-align:right} .center{text-align:center}
   .modal-bg{position:fixed;inset:0;background:rgba(10,15,25,.52);backdrop-filter:blur(3px);display:grid;place-items:center;padding:20px;z-index:50}
-  .modal{width:100%;max-width:440px;padding:24px;border-radius:16px;box-shadow:var(--shadow-lg)}
+  .modal{width:100%;max-width:440px;padding:24px;border-radius:16px;box-shadow:var(--shadow-lg);overflow:hidden}
+  /* conținutul lat (ex. tabele cu buton) derulează orizontal în modal, nu iese din chenar */
+  #modalBody{overflow-x:auto;max-width:100%}
+  #modalBody table{min-width:0}
   .toast{position:fixed;bottom:20px;right:20px;padding:12px 16px;border-radius:11px;color:#fff;box-shadow:var(--shadow-lg);z-index:99;font-weight:600}
   /* Asistent (roboțel) */
   .botfab{position:fixed;right:18px;bottom:18px;z-index:70;width:56px;height:56px;border-radius:50%;background:var(--brand-grad);color:#fff;border:none;box-shadow:0 10px 28px -8px rgba(47,75,255,.6);font-size:24px;cursor:pointer;transition:transform .12s,box-shadow .15s}
@@ -285,7 +288,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v162";
+var APP_VERSION = "v163";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
