@@ -285,7 +285,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v161";
+var APP_VERSION = "v162";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -2522,8 +2522,9 @@ window.offerView = function(id){
       +(o.status!=="accepted"?'<button class="ghost sm" onclick="offerStatus('+id+',\\'accepted\\')">Acceptată</button>':'')
       +(o.status!=="rejected"?'<button class="ghost sm" onclick="offerStatus('+id+',\\'rejected\\')">Respinsă</button>':'')
       +'<button class="danger sm" onclick="offerDelete('+id+')">Șterge</button></div>';
-    modal("Oferta "+esc(o.code)+" — "+ofrStatusPill(o.status),
-      '<div class="muted" style="margin-bottom:8px">Către: <b>'+esc(to)+'</b>'+(o.recipient_contact?(' · '+esc(o.recipient_contact)):'')+' · '+esc(String(o.created_at).slice(0,10))+'</div>'
+    modal("Oferta "+o.code,
+      '<div style="margin-bottom:8px">'+ofrStatusPill(o.status)+'</div>'
+      +'<div class="muted" style="margin-bottom:8px">Către: <b>'+esc(to)+'</b>'+(o.recipient_contact?(' · '+esc(o.recipient_contact)):'')+' · '+esc(String(o.created_at).slice(0,10))+'</div>'
       +'<table><thead><tr><th>Serviciu</th><th class="right">Preț</th><th class="right">Cant.</th><th class="right">Valoare</th></tr></thead><tbody>'+lines+'</tbody></table>'
       +'<div class="right" style="margin-top:8px">Subtotal: <b>'+ofrMoney(d.subtotal)+' lei</b><br>TVA ('+ofrMoney(o.vat_rate)+'%): '+ofrMoney(d.vat)+' lei<br><span style="font-size:16px">Total: <b>'+ofrMoney(d.total)+' lei</b></span></div>'
       +(o.note?'<div class="muted" style="margin-top:8px;font-size:13px">📝 '+esc(o.note)+'</div>':'')
@@ -4244,8 +4245,8 @@ window.orderDetail = function(id){
     var isRet = o.kind==="supplier_return" || o.kind==="client_return";
     var headLbl = o.kind==="supplier_return" ? "Retur către furnizor" : o.kind==="client_return" ? "Retur de la client" : (o.type==="inbound"?"Intrare de la furnizor":"Ieșire către client");
     var reasonBanner = (isRet && o.reason) ? ('<div class="card" style="padding:10px 12px;margin-bottom:10px;background:var(--panel-2)"><b>↩️ Motiv retur:</b> '+esc(o.reason)+'</div>') : '';
-    modal((isRet?"Retur ":"Comanda ")+esc(o.code)+" — "+orderStatusPill(o.status),
-      '<div class="muted" style="margin-bottom:10px">'+headLbl+(o.partner_name?(" · "+esc(o.partner_name)):"")+'</div>'
+    modal((isRet?"Retur ":"Comanda ")+o.code,
+      '<div style="margin-bottom:10px">'+orderStatusPill(o.status)+' <span class="muted">'+headLbl+(o.partner_name?(" · "+esc(o.partner_name)):"")+'</span></div>'
       + reasonBanner
       + (o.lock_active?('<div class="card" style="background:rgba(240,198,81,.14);color:var(--warn);padding:10px;margin-bottom:10px">🔒 În procesare de <b>'+esc(o.locked_name||"utilizator")+'</b>.'+(can("operator")?' <button class="danger sm" onclick="orderUnlock('+o.id+')">🔓 Eliberează (scoate utilizatorul)</button>':'')+'</div>'):'')
       + (!o.lock_active && o.processed_by_name?('<div class="muted" style="font-size:12.5px;margin-bottom:10px">✓ Procesată de <b>'+esc(o.processed_by_name)+'</b>'+(o.processed_at?(' · '+esc(String(o.processed_at).slice(0,16))):'')+'</div>'):'')
