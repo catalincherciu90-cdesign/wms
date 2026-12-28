@@ -308,7 +308,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v169";
+var APP_VERSION = "v170";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
