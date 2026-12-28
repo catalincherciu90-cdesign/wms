@@ -1,7 +1,7 @@
-# Rulează scriptul utilizatorului neschimbat, apoi adaugă doar: zâmbet, luciu în ochi, lumini, fundal transparent, poze.
+# Rulează scriptul utilizatorului neschimbat, apoi adaugă doar: gură zâmbitoare?, luciu în ochi, lumini, fundal transparent, poze.
 import bpy, sys, math
 from mathutils import Vector
-import os; S=os.path.dirname(os.path.abspath(__file__))+'/' # rulare: python render.py 640 96 salut,arata,gata (cu modulul bpy 5.3)
+S='./'
 exec(compile(open(S+'figurina.py').read(),'figurina.py','exec'),globals())
 sc=bpy.context.scene; res=int(sys.argv[1]); samples=int(sys.argv[2]); poses=sys.argv[3].split(',')
 sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True; sc.cycles.device='CPU'

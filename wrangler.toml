@@ -10,6 +10,12 @@ binding = "DB"
 database_name = "wms-db"
 database_id = "547695ef-25a7-410e-b256-354650edd00f"
 
+# Fișiere servite direct de Cloudflare, fără să treacă prin Worker (animațiile lui Paletel).
+# NU intră în limita de 3 MB comprimat a Worker-ului de pe planul Free, de care suntem deja aproape:
+# imaginile noi se pun aici, în public/, nu în src/vendor.
+[assets]
+directory = "./public"
+
 [observability]
 enabled = true
 
