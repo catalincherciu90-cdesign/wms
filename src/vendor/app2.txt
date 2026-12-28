@@ -45,7 +45,7 @@
   .pill.good{background:#e3f4e6;color:var(--good)} .pill.bad{background:#fde4e1;color:var(--bad)} .pill.warn{background:#fdf0cf;color:var(--warn)}
   .big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
   .logo{height:40px;display:block;margin:0 auto 10px}
-  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 8px 24px rgba(20,20,20,.3);z-index:80;width:max-content;max-width:90%;text-align:center;display:none}
+  #toast{pointer-events:none;position:fixed;left:50%;top:8px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 8px 24px rgba(20,20,20,.3);z-index:80;width:max-content;max-width:90%;text-align:center;display:none}
   #cam{position:fixed;inset:0;background:#000;z-index:90;display:none;flex-direction:column}
   #cam video{flex:1;width:100%;min-height:0;object-fit:cover}
   #cam .bar{padding:14px;background:#000;text-align:center}
@@ -59,6 +59,9 @@
   .gb{position:relative;flex:1;background:var(--lime2);border-radius:16px;padding:11px 13px;font-size:14px;line-height:1.35;font-weight:600}
   .gb:before{content:"";position:absolute;left:-6px;top:50%;width:12px;height:12px;margin-top:-6px;background:var(--lime2);transform:rotate(45deg);border-radius:2px}
   .gb .gl{background:none;color:var(--ink);padding:4px 0;font-size:14px;text-decoration:underline}
+  .gp{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#4d6600;margin-bottom:2px} .gp .gl{font-size:12px;padding:2px 0}
+  #guide.st{background:var(--bg);margin:0 -16px;padding:0 16px 1px} #guide.st .gd img{width:52px} #guide.st .gb{padding:8px 12px}
+  @media (min-height:520px){#guide.st{position:sticky;top:68px;z-index:4}}
   .gs{margin:12px 0 0;padding:0 0 0 26px;font-size:16px;line-height:1.4} .gs li{margin-bottom:10px;padding-left:4px} .gs li::marker{font-weight:800}
   .pulse{animation:ring 1.6s ease-out infinite}
   @keyframes hop{0%,70%,100%{transform:none}80%{transform:translateY(-4px) rotate(-3deg)}90%{transform:rotate(2deg)}}
@@ -246,7 +249,7 @@ function api(method,path,body){
   if(body){ o.headers["Content-Type"]="application/json"; o.body=JSON.stringify(body); }
   return fetch(API+path,o).then(function(r){
     if(r.status===401){ logout(); throw new Error("Sesiune expirată"); }
-    return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||("Eroare "+r.status)); return d; });
+    return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||("Eroare "+r.status)); if(method!=="GET") gApi(path); return d; });
   });
 }
 function logout(){ stopOrdPoll(); if(typeof pickStopHb==="function") pickStopHb(); token=""; me=null; localStorage.removeItem("wms_m_token"); renderLogin(); }
@@ -254,6 +257,8 @@ function logout(){ stopOrdPoll(); if(typeof pickStopHb==="function") pickStopHb(
 /* ====== Ecrane ====== */
 function shell(title, body, opts){
   opts=opts||{};
+  if(_pick && opts.g!=="pick"){ var lk=_pick.id; pickStopHb(); _pick=null; api("POST","/api/orders/"+lk+"/unlock").catch(function(){}); } // ai plecat din comandă: o poate lua altcineva
+  window._gtc={}; window._gk=""; if(opts.nav==="home"||opts.nav==="menu") window._gf=0;
   var back = opts.back ? '<button class="back" aria-label="Înapoi" onclick="'+opts.back+'">‹</button>' : '';
   var who = me ? '<button class="ghid" aria-label="Ghidul aplicației" onclick="gHelp()"><img src="/assets/ghid-fata.png" alt="" width="46" height="46"></button>' : '';
   var nav=opts.nav||(window._gop==="orders"?"orders":"menu"); window._scr=opts.g||window._gop||(opts.nav==="home"||opts.nav==="menu"?opts.nav:""); window._gop="";
@@ -385,6 +390,7 @@ function homeLoad(){
 setInterval(function(){ if(token && el("h_tasks") && !document.hidden) homeLoad(); },20000); // task-uri noi / făcute de colegi
 
 window.screenReceptions=function(){
+  window._gdone=null;
   scanTarget=function(code){ renderHome(); opLookup(code); };
   shell("Recepție",'<div id="rl" class="muted center" style="padding:30px 0">Se încarcă…</div>',{nav:"recv",g:"recl"});
   api("GET","/api/tasks").then(function(d){
@@ -643,34 +649,145 @@ function pwScan(code){ code=(code||"").trim(); if(!code) return;
   if(code===_pw.p.code){ feedback(true); toast("Da, acesta e paletul. Scanează locația."); return; }
   feedback(false); toast("Nu e o locație: "+code,true); }
 window.pwOk=function(){ once(function(){ return api("POST","/api/pallets/"+_pw.p.id+"/putaway",{location_id:_pw.loc.id}); }).then(function(d){ if(!d) return; feedback(true);
-  if(d.reception_done){ window._gdone={t:"Bravo! Recepția "+(d.order_code||"")+" e gata, marfa e în stoc.",until:Date.now()+9000}; el("toast").style.display="none"; setTimeout(guide,9100); if(!gOn()) toast("Recepția "+(d.order_code||"")+" e gata. Marfa e în stoc."); } else toast(d.code+" e în "+d.location);
+  if(d.reception_done){ gDone("Bravo! Recepția "+(d.order_code||"")+" e gata, marfa e în stoc.",1); el("toast").style.display="none"; if(!gOn()) toast("Recepția "+(d.order_code||"")+" e gata. Marfa e în stoc."); } else toast(d.code+" e în "+d.location);
   renderHome(); }).catch(quiet); };
 
 /* ========== PALETEL, GHIDUL ========== */
 /* Spune mereu un singur lucru: ce ai de făcut acum, și luminează butonul potrivit. */
 var HOW=[
-  {op:"_task",t:"Recepție din comanda clientului",s:["Pe „Task-uri” apasă comanda și apoi „Începe numărarea”.","Scanează un produs. Dacă nu e în gestiune, adaugă-l pe loc.","Alege baxarea: câte sunt într-o cutie mică și câte într-una mare.","Pune câte cutii ai și apasă „Adaugă”. Repetă la fiecare produs.","„Am terminat de numărat” îți arată ce lipsește sau e în plus.","Fă paleții, unul sau mai mulți. Fiecare primește etichetă.","Du fiecare palet la raft, scanează locația și confirmă. Abia acum intră în stoc."]},
-  {op:"lookup",t:"Aflu ce e un cod",s:["Scanează orice: palet, produs, cutie sau locație.","Vezi ce conține, cât e în stoc și unde.","De aici poți și printa eticheta."]},
-  {op:"orders",t:"Pregătesc o comandă",s:["Alege comanda din listă.","Scanează fiecare produs și ia cantitatea cerută.","Bifează „Pus în colet” la toate produsele.","Alege locația și apasă „Pregătită”."]},
-  {op:"depart",t:"Marfa pleacă din depozit",s:["Alege comanda pregătită.","Verifică produsele.","Apasă „Marfa a plecat”. Stocul scade acum."]},
-  {op:"receive",t:"Recepție simplă, un produs",s:["Scanează produsul.","Alege locația și scrie cantitatea.","Apasă „Confirmă recepția”. Intră direct în stoc."]},
-  {op:"pallet",t:"Recepție palet sau colet",s:["Alege palet, colet sau ambalaje.","Scanează produsele care intră pe el.","Alege locația, apoi lotul și avizul dacă le ai.","Apasă „Finalizează recepția”."]},
-  {op:"boxrecv",t:"Recepție pe cutii",s:["Scanează produsul.","Verifică baxarea și alege locația.","Scrie câte baxuri, cutii și bucăți în plus ai.","Apasă „Confirmă recepția”."]},
-  {op:"ship",t:"Expediere, un produs",s:["Scanează produsul.","Alege locația și cantitatea.","Confirmă expedierea. Stocul scade."]},
-  {op:"palletship",t:"Expediez un palet",s:["Scanează codul paletului.","Modifică cantitatea dacă nu pleacă tot.","Apasă „Expediază”."]},
-  {op:"boxship",t:"Expediez o cutie",s:["Scanează codul cutiei.","Verifică ce conține.","Apasă „Marfa a plecat”."]},
-  {op:"transfer",t:"Mut marfă în altă locație",s:["Scanează produsul.","Alege din ce locație și în care îl muți.","Scrie cantitatea și confirmă transferul."]},
-  {op:"stock",t:"Corectez stocul",s:["Scanează produsul și alege locația.","Scrie cantitatea reală, cea numărată.","Apasă „Actualizează stocul”."]},
-  {op:"inventory",t:"Fac inventar",s:["Alege locația și apasă „Începe inventarul”.","Scanează tot ce găsești acolo.","Apasă „Finalizează inventarul” și verifică diferențele."]},
-  {op:"spargere",t:"Împart un palet în două",s:["Scanează paletul sursă.","Alege ce produse muți și câte.","Scanează paletul destinație sau fă unul nou, apoi execută spargerea."]},
-  {op:"consum",t:"Consumabile",s:["Scanează consumabilul.","Scrie cât s-a folosit.","Apasă „Consumat”."]},
-  {op:"printlabel",t:"Printez o etichetă",s:["Scanează paletul, coletul sau produsul.","Apasă „Trimite la imprimantă”.","Calculatorul cu imprimanta trebuie să aibă deschisă pagina „Stație imprimare”."]}
+  {op:"_task",g:"Recepție",t:"Recepție din comanda clientului",s:["Pe „Task-uri” apasă comanda și apoi „Începe numărarea”.","Scanează un produs. Dacă nu e în gestiune, adaugă-l pe loc.","Alege baxarea: câte sunt într-o cutie mică și câte într-una mare.","Pune câte cutii ai și apasă „Adaugă”. Repetă la fiecare produs.","„Am terminat de numărat” îți arată ce lipsește sau e în plus.","Fă paleții, unul sau mai mulți. Fiecare primește etichetă.","Du fiecare palet la raft, scanează locația și confirmă. Abia acum intră în stoc."]},
+  {op:"lookup",g:"Stoc și etichete",t:"Aflu ce e un cod și unde se află",s:["Scanează orice: palet, produs, cutie sau locație.","Vezi ce conține, cât e în stoc și unde.","De aici poți și printa eticheta."]},
+  {op:"orders",g:"Comenzi și expediere",t:"Pregătesc o comandă",s:["Alege comanda din listă.","Scanează fiecare produs și ia cantitatea cerută.","Bifează „Pus în colet” la toate produsele.","Alege locația și apasă „Pregătită”."]},
+  {op:"depart",g:"Comenzi și expediere",t:"Marfa pleacă din depozit",s:["Alege comanda pregătită.","Verifică produsele.","Apasă „Marfa a plecat”. Stocul scade acum."]},
+  {op:"receive",g:"Recepție",t:"Recepție simplă, un produs",s:["Scanează produsul.","Alege locația și scrie cantitatea.","Apasă „Confirmă recepția”. Intră direct în stoc."]},
+  {op:"pallet",g:"Recepție",t:"Recepție palet sau colet",s:["Alege palet, colet sau ambalaje.","Scanează produsele care intră pe el.","Alege locația, apoi lotul și avizul dacă le ai.","Apasă „Finalizează recepția”."]},
+  {op:"boxrecv",g:"Recepție",t:"Recepție pe cutii",s:["Scanează produsul.","Verifică baxarea și alege locația.","Scrie câte baxuri ai, apoi cutiile și bucățile în plus.","Apasă „Confirmă recepția”."]},
+  {op:"ship",g:"Comenzi și expediere",t:"Expediere, un produs",s:["Scanează produsul.","Alege locația și cantitatea.","Confirmă expedierea. Stocul scade."]},
+  {op:"palletship",g:"Comenzi și expediere",t:"Expediez un palet",s:["Scanează codul paletului.","Modifică cantitatea dacă nu pleacă tot.","Apasă „Expediază”."]},
+  {op:"boxship",g:"Comenzi și expediere",t:"Expediez o cutie",s:["Scanează codul cutiei.","Verifică ce conține.","Apasă „Marfa a plecat”."]},
+  {op:"transfer",g:"Stoc și etichete",t:"Mut marfă în altă locație",s:["Scanează produsul.","Alege din ce locație și în care îl muți.","Scrie cantitatea și confirmă transferul."]},
+  {op:"stock",g:"Stoc și etichete",t:"Corectez stocul",s:["Scanează produsul și alege locația.","Scrie cantitatea reală, cea numărată.","Apasă „Actualizează stocul”."]},
+  {op:"inventory",g:"Stoc și etichete",t:"Fac inventar",s:["Alege locația și apasă „Începe inventarul”.","Scanează tot ce găsești acolo sau scrie numărul la produs.","Apasă „Finalizează inventarul” și confirmă. Ce nu ai scanat rămâne neschimbat."]},
+  {op:"spargere",g:"Stoc și etichete",t:"Împart un palet în două",s:["Scanează paletul sursă.","Alege ce produse muți și câte.","Scanează paletul destinație sau fă unul nou, apoi execută spargerea."]},
+  {op:"consum",g:"Comenzi și expediere",t:"Trec un consumabil folosit",s:["Scanează consumabilul.","Scrie cât s-a folosit.","Apasă „Consumat”."]},
+  {op:"printlabel",g:"Stoc și etichete",t:"Printez o etichetă",s:["Scanează paletul, coletul sau produsul.","Apasă „Trimite la imprimantă”.","Calculatorul cu imprimanta trebuie să aibă deschisă pagina „Stație imprimare”."]}
 ];
+/* Pașii pe ecran pentru fiecare funcție: [e gata?, ce spune, ce luminează, 1=se poate sări].
+   Dacă schimbi un buton sau un câmp din ecranele de mai jos, verifici și pasul de aici. */
+function gv(id){ var e=el(id); return e?String(e.value||"").trim():""; }
+function gsee(id){ var e=el(id); return !!e&&e.style.display!=="none"; }
+function gtc(id){ return !!(window._gtc||{})[id]; }
+function gq(q){ return document.querySelector(q); }
+function gscan(host,ask){ return function(){ var e=el(host); return e&&/negăsit|Niciun palet/.test(e.textContent)?"Nu găsesc codul ăsta. Verifică-l și scanează din nou.":ask; }; }
+function no(){ return false; }
+var SB="main .scanbox", GNO="Produsul e nou. Îl adaugi din „Recepție”, unde te ajut și cu baxarea. Sau scanează alt produs.";
+var ST={
+  lookup:[[function(){return !!gq("#s_res .big-num,#s_res table,#s_res .sm");},function(){return /Niciun rezultat/.test((el("s_res")||{}).textContent||"")?"Nu găsesc codul ăsta. Verifică-l și scanează din nou.":"Scanează orice cod: palet, produs, cutie sau locație.";},SB],
+    [no,function(){return gq("#s_res .lime")?"Paletul nu e încă în stoc. Du-l la raft și pune-l în locație.":"Asta am găsit. Poți printa eticheta sau scana alt cod.";},"#s_res .lime"]],
+  receive:[[function(){return gsee("m_form");},function(){return el("no_new")?GNO:el("np_name")?(gv("np_name")?"Bun. Apasă „Creează și continuă recepția”.":"Produsul nu e în gestiune. Scrie-i numele."):"Scanează produsul primit.";},function(){return el("no_new")?"#no_new .big":el("np_name")?(gv("np_name")?"#m_prod .big":"#np_name"):SB;}],
+    [function(){return !!gv("m_loc");},"Alege locația în care îl pui.","#m_loc"],
+    [function(){return gtc("m_qty");},"Scrie câte bucăți ai primit. E una singură? Apasă direct „Confirmă recepția”.","#m_qty"],
+    [no,"Verifică cifrele, apoi apasă „Confirmă recepția”.","#m_form .big"]],
+  ship:[[function(){return gsee("m_form");},gscan("m_prod","Scanează produsul care pleacă."),SB],
+    [function(){return !!gv("m_loc");},"Alege locația din care îl iei.","#m_loc"],
+    [function(){return gtc("m_qty");},"Scrie câte bucăți pleacă. E una singură? Apasă direct „Confirmă expedierea”.","#m_qty"],
+    [no,"Verifică cifrele, apoi apasă „Confirmă expedierea”. Stocul scade.","#m_form .big"]],
+  pallet:[[function(){return !!(window._plt&&_plt.lines.length&&!el("pl_np_name")&&!el("no_new"));},function(){return el("no_new")?GNO:el("pl_np_name")?(gv("pl_np_name")?"Bun. Apasă „Creează și adaugă”.":"Produsul nu e în gestiune. Scrie-i numele."):"Alege sus ce primești, apoi scanează primul produs.";},function(){return el("no_new")?"#no_new .big":el("pl_np_name")?(gv("pl_np_name")?"#pl_list .big":"#pl_np_name"):SB;}],
+    [function(){return gtc("pl_list");},"Scrie câte cutii sunt și câte bucăți are una. Mai ai produse? Scanează-le.","#pl_list .card",1],
+    [function(){return !!gv("pl_loc");},"Ai pus toate produsele? Alege locația.","#pl_loc"],
+    [no,"Ai lot, aviz sau poză? Completează-le. Apoi apasă „Finalizează recepția”.","main > .big"]],
+  boxrecv:[[function(){return gsee("bxr_form");},gscan("bxr_prod","Scanează produsul primit."),SB],
+    [function(){return !!gv("bxr_loc");},"Alege locația în care îl pui.","#bxr_loc"],
+    [function(){return Number(gv("bxr_pi"))>0||Number(gv("bxr_p"))>0;},"Uită-te pe cutie: câte produse are una? Vine și în baxuri? Scrie câte cutii are un bax.","#bxr_pi"],
+    [function(){return Number(gv("bxr_m"))>0||Number(gv("bxr_i"))>0||Number(gv("bxr_p"))>0||!!gv("bxr_code");},"Scrie câte baxuri ai. Cutiile și bucățile în plus se trec mai jos.","#bxr_m"],
+    [no,"Verifică totalul, apoi apasă „Confirmă recepția”.","#bxr_form > .big"]],
+  palletship:[[function(){return !!gq("#psp_res .big");},function(){return /Deja expediat/.test((el("psp_res")||{}).textContent||"")?"Paletul ăsta a plecat deja. Scanează altul.":gscan("psp_res","Scanează codul paletului sau al coletului care pleacă.")();},SB],
+    [no,"Pleacă tot? Apasă „Expediază”. Pleacă doar o parte? Schimbă întâi cantitatea.","#psp_res .big"]],
+  boxship:[[function(){return !!gq("#bxs_box .big");},function(){return /Deja expediată/.test((el("bxs_box")||{}).textContent||"")?"Cutia asta a plecat deja. Scanează alta.":"Scanează codul de pe cutia care pleacă.";},SB],
+    [no,"E cutia bună? Apasă „Marfa a plecat”. Stocul scade.","#bxs_box .big"]],
+  consum:[[function(){return gsee("cons_form");},gscan("cons_prod","Scanează consumabilul. Fără cod? Apasă „➖ 1” la el în listă."),SB],
+    [function(){return gtc("cons_q");},"Scrie câte s-au folosit. E unul singur? Apasă direct „Consumat”.","#cons_q"],
+    [no,"Verifică cifra, apoi apasă „Consumat”.","#cons_form .big"]],
+  transfer:[[function(){return gsee("t_form");},gscan("t_prod","Scanează produsul pe care îl muți."),SB],
+    [function(){return !!gv("t_from");},"Alege locația din care îl iei.","#t_from"],
+    [function(){return !!gv("t_to")&&gv("t_to")!==gv("t_from");},function(){return gv("t_to")?"Ai ales aceeași locație. Alege alta, unde îl duci.":"Alege locația în care îl duci.";},"#t_to"],
+    [function(){return gtc("t_qty");},"Scrie câte bucăți muți. E una singură? Apasă direct „Confirmă transferul”.","#t_qty"],
+    [no,"Verifică cifrele, apoi apasă „Confirmă transferul”.","#t_form .big"]],
+  stock:[[function(){return gsee("ss_form");},gscan("ss_prod","Scanează produsul la care corectezi stocul."),SB],
+    [function(){return !!gv("ss_loc");},"Alege locația pe care ai numărat-o.","#ss_loc"],
+    [function(){return gtc("ss_qty");},"Scrie câte bucăți ai numărat, nu diferența.","#ss_qty"],
+    [no,"Verifică cifra, apoi apasă „Actualizează stocul”.","#ss_form .big"]],
+  spargere:[[function(){return !!(window._sp&&el("sp_to"));},gscan("sp_res","Scanează paletul din care iei marfă."),SB],
+    [function(){return !!(window._sp&&_sp.items.some(function(x,i){return Number(gv("spm_"+i))>0;}));},"Scrie câte bucăți muți din fiecare produs.","#spm_0"],
+    [function(){return el("sp_isnew")&&el("sp_isnew").checked?!!gv("sp_loc"):!!gv("sp_to");},function(){return el("sp_isnew")&&el("sp_isnew").checked?"Alege locația paletului nou.":"Apasă în câmp și scanează paletul în care muți. Vrei unul nou? Bifează „Palet nou”.";},function(){return el("sp_isnew")&&el("sp_isnew").checked?"#sp_loc":"#sp_to";}],
+    [no,"Verifică cifrele, apoi apasă „Execută spargerea”.","#sp_res > .big"]],
+  printlabel:[[function(){return !!gq("#prn_res .big");},gscan("prn_res","Scanează paletul, coletul sau produsul."),SB],
+    [no,function(){return (/offline/.test((el("prn_station")||{}).textContent||"")?"Stația e închisă: eticheta iese când o deschizi pe calculator. ":"")+(el("prn_copies")?"Alege câte etichete vrei, apoi apasă „Trimite la imprimantă”.":"Apasă „Trimite la imprimantă”.");},"#prn_res .big"]]
+};
+function gSteps(op){
+  var L=ST[op], d=L.map(function(x){ return !!x[0](); }), i=0;
+  while(i<L.length-1 && (d[i]||(L[i][3]&&d.slice(i+1).some(Boolean)))) i++;
+  function v(x){ return typeof x==="function"?x():x; }
+  return {p:"arata",t:v(L[i][1]),sel:v(L[i][2]),i:i+1,n:L.length};
+}
+/* ecranele care aparțin altei funcții din listă */
+var GOP={recl:"_task",intro:"_task",count:"_task",pallets:"_task",put:"_task",pick:"orders",departone:"depart",invrun:"inventory"};
+function gCur(){ var s=window._scr||""; s=GOP[s]||s; return HOW.filter(function(x){return x.op===s;})[0]||null; }
+function gList(){ // ecranele cu mai multe variante: comenzi, plecare, inventar
+  var s=window._scr, h, c;
+  if(s==="orders"){
+    h=el("ord_list"); if(!h||/Se încarcă/.test(h.textContent)) return null;
+    c='#ord_list > .card[onclick^="screenPick"]:not([style*="opacity"])'; if(gq(c)) return {p:"arata",t:"Alege comanda pe care o pregătești.",sel:c,i:1,n:5};
+    return {p:"salut",t:gq('#ord_list > .card[onclick^="screenDepart"]')?"Comenzile tale sunt pregătite. Când pleacă marfa, apasă pe comandă.":(gq("#ord_list > .card[onclick]")?"La comenzile astea lucrează deja un coleg.":"Nu e nicio comandă de pregătit acum.")};
+  }
+  if(s==="pick"&&_pick){
+    var L=_pick.lines, a=-1, b=-1; L.forEach(function(l,i){ if(l.done<l.need){ if(a<0) a=i; } else if(!l.packed&&b<0) b=i; });
+    if(a>=0){ var q=L[a].need-L[a].done; return {p:"arata",t:(L[a].done?"Mai adu ":"Adu ")+q+" × "+L[a].name+" și scanează."+(L[a].need>1?" Le ai pe toate? Apasă „Toate”.":""),sel:"#pk_lines > .card:nth-child("+(a+1)+")",i:2,n:5}; }
+    if(b>=0) return {p:"arata",t:"Pune "+L[b].name+" în colet și bifează „Pus în colet”.",sel:"#pk_lines > .card:nth-child("+(b+1)+")",i:3,n:5};
+    if(!gv("pk_loc")) return {p:"arata",t:"Alege locația din care ai luat marfa.",sel:"#pk_loc",i:4,n:5};
+    return {p:"arata",t:"Apasă „Pregătită”. Stocul se rezervă și scade abia când pleacă marfa.",sel:"#pk_done .big",i:5,n:5};
+  }
+  if(s==="depart"){
+    h=el("dep_list"); if(!h||/Se încarcă/.test(h.textContent)) return null; c=h.querySelectorAll(".big").length;
+    return c?{p:"arata",t:"Caută comanda care pleacă și verifică-i codul. Apasă „Marfa a plecat” doar când marfa e în mașină.",sel:c===1?"#dep_list .big":"",i:1,n:1}:{p:"salut",t:"Nicio comandă pregătită. Întâi o pregătești din „Comenzi”."};
+  }
+  if(s==="departone") return {p:"arata",t:"Marfa e în mașină? Apasă „Marfa a plecat”. Stocul scade acum.",sel:"main > .big",i:1,n:1};
+  if(s==="inventory") return gv("iv_loc")?{p:"arata",t:"Apasă „Începe inventarul”.",sel:"main .card .big",i:2,n:4}:{p:"arata",t:"Alege locația pe care o numeri sau scaneaz-o.",sel:"#iv_loc",i:1,n:4};
+  if(s==="invrun"&&window._inv){
+    var ids=Object.keys(_inv.counted), m=Object.keys(_inv.sys).filter(function(k){ return _inv.sys[k].qty>0&&!_inv.counted[k]; });
+    if(!ids.length) return {p:"arata",t:"Scanează primul produs de pe raft.",sel:SB,i:3,n:4};
+    if(m.length) return {p:"arata",t:"Mai caută: "+m.slice(0,2).map(function(k){return _inv.sys[k].name;}).join(", ")+(m.length>2?" și încă "+(m.length-2):"")+". Ce nu scanezi rămâne neschimbat în stoc.",sel:SB,i:3,n:4};
+    return {p:"arata",t:"Ai găsit tot ce era în sistem aici. Verifică numerele, apoi apasă „Finalizează inventarul”.",sel:"main > .big",i:4,n:4};
+  }
+  return null;
+}
+/* „Gata!” vine doar după ce serverul a confirmat. */
+var GOK=[
+  [/^receive /,/inventory\/receive$/,"Gata! Marfa e în stoc. Mai ai? Scanează următorul produs."],
+  [/^ship /,/inventory\/ship$/,"Gata! Stocul a scăzut. Mai pleacă ceva? Scanează."],
+  [/^pallet /,/pallets\/receive$/,"Gata! E în stoc, iar eticheta e trimisă la imprimantă."],
+  [/^boxrecv /,/boxes\/receive$/,"Gata! Marfa e în stoc. Mai ai? Scanează următorul produs."],
+  [/^palletship /,/pallets\/\d+\/ship$/,"Gata! Marfa a plecat și stocul a scăzut."],
+  [/^boxship /,/boxes\/\d+\/ship$/,"Gata! Cutia a plecat și stocul a scăzut."],
+  [/^consum /,/inventory\/consume$/,"Gata! Am scăzut consumabilul din stoc."],
+  [/^transfer /,/inventory\/transfer$/,"Gata! Marfa e trecută în locația nouă."],
+  [/^stock /,/inventory\/adjust$/,"Gata! Stocul e corectat. Alt produs? Scanează-l."],
+  [/^spargere /,/\/split$/,"Gata! Marfa e pe celălalt palet."],
+  [/^pick /,/\/complete$/,"Gata! Comanda e pregătită. Când pleacă marfa, apasă pe ea."],
+  [/^depart(one)? /,/\/depart$/,"Gata! Marfa a plecat și stocul a scăzut."],
+  [/^(printlabel|lookup) /,/print\/jobs$/,"Gata! Am trimis eticheta la imprimantă."]
+];
+function gApi(path){ var s=(window._scr||"")+" "; GOK.forEach(function(x){ if(x[0].test(s)&&x[1].test(path)){ window._gtc={}; gDone(x[2]); } }); }
+function gDone(t,home){ window._gdone={t:t,home:home,until:Date.now()+8000}; clearTimeout(window._gdt); window._gdt=setTimeout(guide,8100); setTimeout(guide,30); }
+function gShow(){ return gOn()||!!window._gf; }
 function gOn(){ return localStorage.getItem("wms_ghid")!=="0"; }
 function gImg(p){ return '<img src="/assets/ghid-'+p+'.png" alt="" width="78">'; }
 function gNow(){
   var s=window._scr||"", d=window._gdone;
-  if(d && d.until>Date.now() && s==="home") return {p:"gata",t:d.t};
+  if(d && d.until>Date.now() && (s!=="home"||d.home)){
+    if(!ST[s]||s==="stock"||s==="printlabel"||s==="lookup"){ if(s==="home"||(s!=="pick"&&!/^(recl|intro|count|pallets|put|menu|inventory|invrun)$/.test(s))) return {p:"gata",t:d.t}; }
+    else { var z=gSteps(s); if(z.i===1) return {p:"gata",t:d.t,sel:z.sel}; window._gdone=null; }
+  }
   if(s==="home"){
     if(!el("h_tasks")||!el("h_tasks").querySelector(".hero")) return null;
     if(!window._nb) return {p:"salut",t:"Nu ai nimic de făcut acum. Poți scana orice cod ca să afli ce e."};
@@ -678,7 +795,7 @@ function gNow(){
     return {p:hi?"salut":"arata",t:hi+"Începe cu butonul verde. E cel mai urgent lucru.",sel:"#h_tasks .hero .lime"};
   }
   if(s==="menu") return {p:"salut",t:"Alege ce vrei să faci. Nu știi cum merge? Apasă pe mine."};
-  if(s==="recl") return el("rl")&&el("rl").querySelector(".task")?{p:"arata",t:"Alege recepția la care lucrezi.",sel:"#rl .task"}:null;
+  if(s==="recl") return el("rl")&&el("rl").querySelector(".task")?{p:"arata",t:"Alege recepția la care lucrezi.",sel:"#rl .task"}:(gq("#rl .big")?{p:"arata",t:"Niciun client nu a anunțat marfă. Ai totuși marfă în față? Apasă „Recepție fără comandă”.",sel:"#rl .big"}:null);
   if(s==="intro") return el("oi")&&el("oi").querySelector(".lime")?{p:"arata",t:"Asta trebuie să vină. Când ai marfa în față, începe numărarea.",sel:"#oi .lime"}:null;
   if(s==="count"&&_rc){
     var c=_cc;
@@ -695,30 +812,44 @@ function gNow(){
     return {p:"gata",t:"Paleții sunt făcuți. Lipește etichetele și du-i la raft.",sel:"#pz .lime"};
   }
   if(s==="put"&&_pw) return _pw.loc?{p:"arata",t:"Ești la "+_pw.loc.code+"? Lasă paletul și confirmă.",sel:"#pw .lime"}:{p:"arata",t:"Du paletul la raft și scanează eticheta locației.",sel:".hs"};
-  var h=HOW.filter(function(x){return x.op===s;})[0]; if(h) return {p:"salut",t:h.s[0],more:s};
-  return null;
+  return ST[s]?gSteps(s):gList();
 }
 function guide(){
-  var h=el("guide"); if(!h) return; var g=gOn()?gNow():null;
-  var html=g?'<div class="gd"><button class="gm" aria-label="Deschide ghidul" onclick="gHelp()">'+gImg(g.p)+'</button><div class="gb" aria-live="polite">'+esc(g.t)+(g.more?' <button class="gl" onclick="gHow(\''+g.more+'\')">Toți pașii</button>':'')+'</div></div>':'';
+  var h=el("guide"); if(!h) return; var g=gShow()?gNow():null, cu=gCur(), st=!!(g&&cu&&cu.op!=="_task");
+  var html=g?'<div class="gd"><button class="gm" aria-label="Deschide ghidul" onclick="gHelp()">'+gImg(g.p)+'</button><div class="gb" aria-live="polite">'+(g.n?'<div class="gp"><span>'+(g.n>1?'Pasul '+g.i+' din '+g.n:'Un singur pas')+'</span><button class="gl" onclick="gHow()">Toți pașii</button></div>':'')+esc(g.t)+'</div></div>':'';
   if(h._h!==html){ h._h=html; h.innerHTML=html; }
-  var t=g&&g.sel?document.querySelector(g.sel):null;
+  h.className=st?"st":"";
+  var t=g&&g.sel?gq(g.sel):null;
   Array.prototype.forEach.call(document.querySelectorAll(".pulse"),function(e){ if(e!==t) e.classList.remove("pulse"); });
   if(t&&!t.classList.contains("pulse")) t.classList.add("pulse");
+  // pas nou, dar câmpul nu se vede: îl aduc sub indicație (niciodată în timp ce scrii)
+  var k=g&&g.n?window._scr+g.i+(g.sel||""):"";
+  if(t&&k&&k!==window._gk&&Date.now()-(window._gty||0)>400){ window._gk=k; var x=t.getBoundingClientRect(), y=h.getBoundingClientRect().bottom+6;
+    if(x.top<y||x.bottom>window.innerHeight-84) window.scrollBy(0,x.top-Math.max(y,68+h.offsetHeight+6)-30); }
 }
-new MutationObserver(function(){ clearTimeout(window._gt); window._gt=setTimeout(guide,30); }).observe(document.getElementById("app"),{childList:true,subtree:true});
+function gSoon(ms){ clearTimeout(window._gt); window._gt=setTimeout(guide,ms); }
+new MutationObserver(function(){ gSoon(30); }).observe(document.getElementById("app"),{childList:true,subtree:true});
+["input","change"].forEach(function(ev){ document.addEventListener(ev,function(e){
+  var m=e.target.closest&&e.target.closest("main [id]"); if(!m) return; window._gtc=window._gtc||{};
+  window._gtc[m.id]=1; var l=e.target.closest("#pl_list"); if(l){ if(el("pl_np_name")) delete window._gtc.pl_list; else window._gtc.pl_list=1; }
+  window._gty=ev==="input"&&e.target.tagName==="INPUT"&&e.target.type!=="checkbox"&&!e.target.closest(".scanbox,.hs")?Date.now():0; gSoon(ev==="input"?30:200);
+}); });
 window.gHelp=function(){
-  sheet('<div class="row" style="align-items:center;margin-bottom:6px">'+gImg("salut")+'<div style="flex:1"><h2>Cu ce te ajut?</h2><div class="op-hint" style="margin:0">Sunt Paletel. Alege ce vrei să faci.</div></div></div>'
-    +'<button class="big ghost" style="margin-top:6px" onclick="gToggle()">'+(gOn()?"Ascunde indicațiile de pe ecran":"Arată-mi pașii pe ecran")+'</button>'
-    +'<div class="card" style="padding:4px 16px">'+HOW.map(function(h){ return '<button class="it" onclick="gHow(\''+h.op+'\')"><span class="tm"><b>'+esc(h.t)+'</b></span><span class="tq">›</span></button>'; }).join("")+'</div>'
+  var cur=gCur(), last="";
+  sheet('<div class="row" style="align-items:center;margin-bottom:6px">'+gImg("salut")+'<div style="flex:1"><h2>Cu ce te ajut?</h2><div class="op-hint" style="margin:0">Alege ce ai de făcut și te duc pas cu pas, arătându-ți unde apeși.</div></div></div>'
+    +(cur?'<div class="sech" style="margin-top:12px">Acum faci</div><div class="card" style="padding:4px 16px"><button class="it" onclick="gHow()"><span class="tm"><b>'+esc(cur.t)+'</b><span class="s">Vezi toți pașii</span></span><span class="tq">›</span></button></div>':'')
+    +HOW.slice().sort(function(a,b){ var G=["Recepție","Comenzi și expediere","Stoc și etichete"]; return G.indexOf(a.g)-G.indexOf(b.g); }).map(function(h){ var hd=h.g!==last?(last?'</div>':'')+'<div class="sech" style="margin-top:16px">'+esc(h.g)+'</div><div class="card" style="padding:4px 16px">':''; last=h.g; return hd+'<button class="it" onclick="gGo(\''+h.op+'\')"><span class="tm"><b>'+esc(h.t)+'</b></span><span class="tq">›</span></button>'; }).join("")+'</div>'
+    +'<button class="big ghost" onclick="gToggle()">'+(gShow()?"Ascunde indicațiile de pe ecran":"Arată-mi mereu pașii pe ecran")+'</button>'
     +'<button class="link" onclick="closeSheet()">Închide</button>');
 };
-window.gHow=function(op){ var h=HOW.filter(function(x){return x.op===op;})[0];
+/* alegi din listă: pornește direct; dacă indicațiile erau ascunse, le arăt doar pentru operațiunea asta */
+window.gGo=function(op){ closeSheet(); if(op==="_task") screenReceptions(); else startOp(op); if(!gOn()){ window._gf=1; gSoon(30); } };
+window.gHow=function(){ var h=gCur(); if(!h) return;
   sheet('<div class="row" style="align-items:center">'+gImg("arata")+'<h2 style="flex:1">'+esc(h.t)+'</h2></div><ol class="gs">'+h.s.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>'
-    +'<button class="big lime" onclick="closeSheet();'+(op==="_task"?"screenReceptions()":"startOp(\'"+op+"\')")+'">Hai să începem</button><button class="link" onclick="gHelp()">Alte întrebări</button>'); };
-window.gToggle=function(){ localStorage.setItem("wms_ghid",gOn()?"0":"1"); closeSheet(); guide(); toast(gOn()?"Te ghidez pas cu pas":"Mă găsești sus, în colț"); };
+    +'<button class="big lime" onclick="closeSheet()">Continui de unde am rămas</button><button class="link" onclick="gHelp()">Altă operațiune</button>'); };
+window.gToggle=function(){ localStorage.setItem("wms_ghid",gShow()?"0":"1"); window._gf=0; closeSheet(); guide(); toast(gOn()?"Te ghidez pas cu pas":"Mă găsești sus, în colț"); };
 
-window.startOp=function(op){ window._gop=op; if(op==="lookup") screenLookup(); else if(op==="receive") screenMove("receive"); else if(op==="ship") screenMove("ship"); else if(op==="transfer") screenTransfer(); else if(op==="orders") screenOrders(); else if(op==="depart") screenDepartList(); else if(op==="stock") screenStockSet(); else if(op==="pallet") screenPallet(); else if(op==="boxrecv") screenBoxReceive(); else if(op==="boxship") screenBoxShip(); else if(op==="consum") screenConsum(); else if(op==="palletship") screenPalletShip(); else if(op==="spargere") screenSplit(); else if(op==="printlabel") screenPrintLabel(); else if(op==="inventory") screenInventory(); };
+window.startOp=function(op){ window._gdone=null; window._gop=op; if(op==="lookup") screenLookup(); else if(op==="receive") screenMove("receive"); else if(op==="ship") screenMove("ship"); else if(op==="transfer") screenTransfer(); else if(op==="orders") screenOrders(); else if(op==="depart") screenDepartList(); else if(op==="stock") screenStockSet(); else if(op==="pallet") screenPallet(); else if(op==="boxrecv") screenBoxReceive(); else if(op==="boxship") screenBoxShip(); else if(op==="consum") screenConsum(); else if(op==="palletship") screenPalletShip(); else if(op==="spargere") screenSplit(); else if(op==="printlabel") screenPrintLabel(); else if(op==="inventory") screenInventory(); };
 
 /* ---- Scanare & caută ---- */
 function screenLookup(){
@@ -726,7 +857,7 @@ function screenLookup(){
   shell("Scanează & caută",
     '<div class="scanbox"><input id="s_scan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează: produs / palet / colet / cutie"></div>'
     +'<button class="cam" onclick="openCam(function(c){el(\'s_scan\').value=c;opLookup(c)})">📷 Scanează cu camera</button>'
-    +'<div id="s_res"></div>', {back:"renderHome()"});
+    +'<div id="s_res"></div>', {back:"renderHome()",g:"lookup"});
   wireScan("s_scan", opLookup);
 }
 // Căutare universală: produs / palet / colet / cutie — după prefix, cu fallback.
@@ -816,7 +947,7 @@ function screenMove(kind){
     +'<label>Cantitate</label><input id="m_qty" type="number" inputmode="numeric" min="1" value="1">'
     +(kind==="receive"?'<label>Lot (opțional)</label><input id="m_lot" autocomplete="off"><label>Data recepției</label><input id="m_date" type="date">':'')
     +'<button class="big" onclick="mvSubmit()">'+(kind==="receive"?"Confirmă recepția":"Confirmă expedierea")+'</button>'
-    +'</div>', {back:"renderHome()"});
+    +'</div>', {back:"renderHome()",g:kind});
   wireScan("m_scan", mvScan);
 }
 function mvScan(code){
@@ -837,9 +968,13 @@ function mvScan(code){
     el("m_qty").focus(); el("m_qty").select();
   }).catch(function(e){ toast(e.message,true); });
 }
+/* Produs nou direct din Recepție simplă / palet: serverul îl permite doar la gestionar șef și admin. Restul îl adaugă din recepția pas cu pas. */
+function canNew(){ return !!me&&(me.role==="admin"||me.role==="gestionar_sef"); }
+function newNo(code,back){ return '<div class="card" id="no_new"><div style="font-weight:800;margin-bottom:4px">Produsul nu e în gestiune</div><div class="muted" style="font-size:13px">Cod: '+esc(code)+'. Îl poți adăuga dintr-o recepție pas cu pas.</div><button class="big" onclick="gGo(\'_task\')">Mergi la Recepție</button>'+(back?'<button class="big ghost" onclick="'+back+'">Continui fără el</button>':'')+'</div>'; }
 function mvNewProduct(code){
   window._mv.newcode=code;
   if(el("m_form")) el("m_form").style.display="none";
+  if(!canNew()){ el("m_prod").innerHTML=newNo(code); return; }
   el("m_prod").innerHTML='<div class="card">'
     +'<div style="font-weight:800;margin-bottom:4px">Produs nou</div>'
     +'<div class="muted" style="font-size:12px;margin-bottom:8px">Cod: '+esc(code)+' — negăsit în sistem. Adaugă-l:</div>'
@@ -889,7 +1024,7 @@ function screenConsum(){
     +'<button class="cam" onclick="openCam(function(c){el(\'cons_scan\').value=c;consScan(c)})">📷 Scanează cu camera</button>'
     +'<div id="cons_prod"></div>'
     +'<div id="cons_form" style="display:none"><label>Cantitate consumată</label><input id="cons_q" type="number" inputmode="numeric" min="1" value="1"><button class="big" onclick="consSubmit()">➖ Consumat</button></div>'
-    +'<div style="font-size:13px;color:#66666c;margin:12px 0 4px">Consumabile cu stoc:</div><div id="cons_list" class="muted">Se încarcă…</div>', {back:"renderHome()"});
+    +'<div style="font-size:13px;color:#66666c;margin:12px 0 4px">Consumabile cu stoc:</div><div id="cons_list" class="muted">Se încarcă…</div>', {back:"renderHome()",g:"consum"});
   wireScan("cons_scan", consScan);
   consLoadList();
 }
@@ -930,7 +1065,7 @@ function screenBoxShip(){
     '<div class="scanbox"><input id="bxs_scan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează cutia (cod propriu / CM- / CT-)"></div>'
     +'<button class="cam" onclick="openCam(function(c){el(\'bxs_scan\').value=c;bxsScan(c)})">📷 Scanează cu camera</button>'
     +'<div class="muted" style="font-size:12px;text-align:center">Scanează codul propriu al baxului sau eticheta CM-/CT- generată.</div>'
-    +'<div id="bxs_box"></div>', {back:"renderHome()"});
+    +'<div id="bxs_box"></div>', {back:"renderHome()",g:"boxship"});
   wireScan("bxs_scan", bxsScan);
 }
 function bxsScan(code){
@@ -978,7 +1113,7 @@ function screenBoxReceive(){
     +'<label>Lot (opțional)</label><input id="bxr_lot" autocomplete="off">'
     +'<div id="bxr_tot" class="card" style="text-align:center;font-size:15px">Total: 0 buc</div>'
     +'<button class="big" onclick="bxrSubmit()">Confirmă recepția</button>'
-    +'</div>', {back:"renderHome()"});
+    +'</div>', {back:"renderHome()",g:"boxrecv"});
   wireScan("bxr_scan", bxrScan);
 }
 function bxrScan(code){
@@ -1053,7 +1188,7 @@ function screenPallet(){
     +'<label>Data recepției</label><input id="pl_recv" type="date" value="'+today+'">'
     +'<label>Aviz scanat (poză)</label><input id="pl_photo" type="file" accept="image/*" capture="environment" onchange="pltPhoto(this)"><div id="pl_photo_info" class="muted" style="font-size:12px;margin-top:4px"></div>'
     +'<button class="big" style="margin-top:14px" onclick="pltFinish()">Finalizează recepția</button>'
-  , {back:"renderHome()"});
+  , {back:"renderHome()",g:"pallet"});
   wireScan("pl_scan", pltScan);
   pltSetKind(_plt.kind); pltRenderList(); pltPhotoInfo();
 }
@@ -1072,6 +1207,7 @@ function pltScan(code){
 function pltNewProduct(code){
   window._pltNew=code;
   var h=el("pl_list"); if(!h) return;
+  if(!canNew()){ h.innerHTML=newNo(code,"pltRenderList()"); return; }
   h.innerHTML='<div class="card"><div style="font-weight:800;margin-bottom:2px">Produs nou</div>'
     +'<div class="muted" style="font-size:12px;margin-bottom:8px">Cod: '+esc(code)+' — negăsit. Adaugă-l:</div>'
     +'<label>Nume produs</label><input id="pl_np_name" autocomplete="off">'
@@ -1147,7 +1283,7 @@ function screenPalletShip(){
   shell("Expediere palet/colet",
     '<div class="scanbox"><input id="psp_scan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează codul paletului/coletului"></div>'
     +'<button class="cam" onclick="openCam(function(c){pspFind(c)})">📷 Scanează cu camera</button>'
-    +'<div id="psp_res"></div>', {back:"renderHome()"});
+    +'<div id="psp_res"></div>', {back:"renderHome()",g:"palletship"});
   wireScan("psp_scan", pspFind);
 }
 function pspFind(code){
@@ -1187,7 +1323,7 @@ function screenPrintLabel(){
     +'<div class="scanbox"><input id="prn_scan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează palet / colet / produs"></div>'
     +'<button class="cam" onclick="openCam(function(c){prnFind(c)})">📷 Scanează cu camera</button>'
     +'<div class="op-hint" style="margin-top:6px">Scanează un palet/colet sau un produs. Eticheta iese la imprimanta de pe calculatorul cu pagina „Stație imprimare" deschisă.</div>'
-    +'<div id="prn_res"></div>', {back:"renderHome()"});
+    +'<div id="prn_res"></div>', {back:"renderHome()",g:"printlabel"});
   wireScan("prn_scan", prnFind);
   prnStationStatus();
 }
@@ -1251,7 +1387,7 @@ function screenSplit(){
   shell("Spargere / mutare palet",
     '<div class="scanbox"><input id="sp_scan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează paletul SURSĂ"></div>'
     +'<button class="cam" onclick="openCam(function(c){spSrcFind(c)})">📷 Scanează cu camera</button>'
-    +'<div id="sp_res"></div>', {back:"renderHome()"});
+    +'<div id="sp_res"></div>', {back:"renderHome()",g:"spargere"});
   wireScan("sp_scan", spSrcFind);
 }
 function spSrcFind(code){
@@ -1304,7 +1440,7 @@ function screenTransfer(){
     +'<label>În locația</label><select id="t_to">'+locOptions()+'</select>'
     +'<label>Cantitate</label><input id="t_qty" type="number" inputmode="numeric" min="1" value="1">'
     +'<button class="big" onclick="trSubmit()">Confirmă transferul</button>'
-    +'</div>', {back:"renderHome()"});
+    +'</div>', {back:"renderHome()",g:"transfer"});
   wireScan("t_scan", trScan);
 }
 function trScan(code){
@@ -1342,7 +1478,7 @@ function screenStockSet(){
     +'<label>Cantitate reală (nouă)</label><input id="ss_qty" type="number" inputmode="numeric" min="0" value="0">'
     +'<button class="big" onclick="ssSubmit()">Actualizează stocul</button>'
     +'<div class="op-hint center" style="margin-top:8px">Corectează stocul pe locația aleasă la cantitatea numărată.</div>'
-    +'</div>', {back:"renderHome()"});
+    +'</div>', {back:"renderHome()",g:"stock"});
   wireScan("ss_scan", ssScan);
 }
 function ssScan(code){
@@ -1402,7 +1538,7 @@ function screenInventory(){
     '<div class="card"><label>Locație de numărat</label><select id="iv_loc">'+locOptions()+'</select>'
     +'<div class="muted" style="font-size:12.5px;margin:8px 0">Poți și scana codul locației (dacă are etichetă).</div>'
     +'<div class="scanbox" style="margin-bottom:8px"><input id="iv_locscan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează codul locației (opțional)"></div>'
-    +'<button class="big" onclick="invStart()">Începe inventarul</button></div>', {back:"renderHome()"});
+    +'<button class="big" onclick="invStart()">Începe inventarul</button></div>', {back:"renderHome()",g:"inventory"});
   wireScan("iv_locscan", function(code){
     var m=LOCS.filter(function(l){ return String(l.code)===String(code); })[0];
     if(m){ el("iv_loc").value=m.id; feedback(true); toast("Locație: "+m.code); }
@@ -1419,7 +1555,7 @@ window.invStart=function(){
     +'<button class="cam" onclick="openCam(function(c){invScan(c)})">📷 Scanează cu camera</button>'
     +'<div id="iv_sum" class="muted" style="margin:10px 0;font-size:12.5px">Se încarcă stocul locației…</div>'
     +'<div id="iv_list"></div>'
-    +'<button class="big" style="margin-top:14px" onclick="invFinish()">Finalizează inventarul</button>', {back:"screenInventory()"});
+    +'<button class="big" style="margin-top:14px" onclick="invFinish()">Finalizează inventarul</button>', {back:"screenInventory()",g:"invrun"});
   scanTarget=function(code){ invScan(code); };
   // Încarcă stocul din sistem pentru locația aleasă
   api("GET","/api/inventory/stock").then(function(d){
@@ -1469,21 +1605,21 @@ window.invFinish=function(){
     var c=inv.counted[pid]; var sysQ=(inv.sys[pid]&&inv.sys[pid].qty)||0; var d=c.qty-sysQ;
     if(d!==0) ops.push({product_id:Number(pid), delta:d});
   });
-  if(!ops.length){ toast("Nicio diferență — stocul e corect ✓"); feedback(true); renderHome(); return; }
+  if(!ops.length){ toast("Nicio diferență — stocul e corect ✓"); feedback(true); gDone("Gata! Numărătoarea se potrivește cu stocul.",1); renderHome(); return; }
   if(!confirm("Aplici "+ops.length+" ajustări de stoc în locația "+inv.locCode+"?")) return;
   var done=0, fail=0, seq=Promise.resolve();
   ops.forEach(function(o){ seq=seq.then(function(){
     return api("POST","/api/inventory/adjust",{product_id:o.product_id, location_id:inv.locId, delta:o.delta, reference:"INVENTAR", note:"inventar "+inv.locCode})
       .then(function(){done++;}).catch(function(){fail++;});
   }); });
-  seq.then(function(){ feedback(true); toast("Inventar aplicat: "+done+" ajustări"+(fail?(" · "+fail+" eșuate"):"")); renderHome(); });
+  seq.then(function(){ feedback(true); toast("Inventar aplicat: "+done+" ajustări"+(fail?(" · "+fail+" eșuate"):""),!!fail); if(!fail) gDone("Gata! Stocul e corectat după numărătoarea ta.",1); renderHome(); });
 };
 
 /* ---- Comenzi de pregătit (picking scanat) ---- */
 function ordStatus(s){ if(s==="completed")return '<span class="pill good">expediată</span>'; if(s==="cancelled")return '<span class="pill bad">anulată</span>'; if(s==="prepared")return '<span class="pill" style="background:#e3f4e6;color:#1c7c3c">pregătită 🚚</span>'; return '<span class="pill" style="background:#fdf0cf;color:#8a5a00">de pregătit</span>'; }
 function screenOrders(){
   scanTarget=null;
-  shell("Comenzi de pregătit",'<div id="ord_list" class="muted center" style="padding:20px">Se încarcă…</div>',{back:"renderHome()"});
+  shell("Comenzi de pregătit",'<div id="ord_list" class="muted center" style="padding:20px">Se încarcă…</div>',{back:"renderHome()",g:"orders",nav:"orders"});
   api("GET","/api/orders?type=outbound").then(function(d){
     var list=(d.orders||[]).filter(function(o){ return o.status!=="completed" && o.status!=="cancelled"; });
     if(!list.length){ el("ord_list").innerHTML='<div class="card center muted">Nicio comandă de pregătit.</div>'; return; }
@@ -1531,7 +1667,7 @@ window.screenPick=function(id){
       +'<div id="pk_lines" style="margin-top:12px"></div>'
       +'<div id="pk_services" style="margin-top:14px"></div>'
       +'<div id="pk_done" style="margin-top:14px"></div>'
-    , {back:"pickLeave()"});
+    , {back:"pickLeave()",g:"pick",nav:"orders"});
     pickRender(); wireScan("pk_scan", pickScan); pkLoadServices(id);
     pickStopHb(); _pickHb=setInterval(function(){ pickHeartbeat(id); }, 90000); // heartbeat lock
   }).catch(function(e){ toast(e.message,true); }); // ex. „Comanda este procesată de X"
@@ -1648,7 +1784,7 @@ window.completePick=function(){
 /* Listă rapidă cu comenzile pregătite → de aici confirmi plecarea. */
 window.screenDepartList=function(){
   scanTarget=null;
-  shell("Marfa a plecat",'<div id="dep_list" class="muted center" style="padding:20px">Se încarcă…</div>',{back:"renderHome()"});
+  shell("Marfa a plecat",'<div id="dep_list" class="muted center" style="padding:20px">Se încarcă…</div>',{back:"renderHome()",g:"depart"});
   api("GET","/api/orders?type=outbound&status=prepared").then(function(d){
     var list=d.orders||[];
     if(!list.length){ el("dep_list").innerHTML='<div class="card center muted">Nicio comandă pregătită.</div>'; return; }
@@ -1683,7 +1819,7 @@ window.screenDepart=function(id){
       +'<div class="card center" style="background:rgba(34,197,94,.12);margin-bottom:12px"><b>Comandă pregătită — stoc rezervat</b><div class="muted" style="font-size:12.5px;margin-top:4px">Stocul NU a scăzut încă. Apasă „Marfa a plecat" doar când marfa iese fizic din depozit.</div></div>'
       +lines
       +'<button class="big" style="margin-top:8px" onclick="departOrder('+id+')">🚚 Marfa a plecat (scade stocul)</button>'
-    , {back:"screenOrders()"});
+    , {back:"screenOrders()",g:"departone",nav:"orders"});
   }).catch(function(e){ toast(e.message,true); });
 };
 window.departOrder=function(id){
