@@ -2,8 +2,43 @@
 // products.client_id pe o bază existentă, fără intervenție manuală.
 let ready = false;
 
+// Migrările de mai jos înseamnă ~90 de interogări una după alta. Le rulăm o singură dată pentru
+// fiecare formă a lor: amprenta codului se ține în settings.schema_mark, deci la pornirile
+// următoare e o singură citire. Orice schimbare în `migrate` schimbă amprenta și le rulează din nou.
 export async function ensureSchema(env) {
   if (ready) return;
+  const mark = fingerprint(migrate.toString());
+  try {
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'schema_mark'").first();
+    if (row && row.value === mark) { ready = true; return; }
+  } catch (e) { /* bază nouă: tabela settings încă nu există */ }
+
+  // erorile de tip „există deja" sunt normale; orice altă eroare = nu marcăm, se reia la următoarea pornire
+  let failed = false;
+  const watch = (st) => ({
+    bind: (...a) => watch(st.bind(...a)),
+    run: () => guard(st.run()), first: (...a) => guard(st.first(...a)), all: () => guard(st.all()),
+  });
+  const guard = (p) => p.catch((e) => {
+    if (!/duplicate column|already exists/i.test(String(e))) failed = true;
+    throw e;
+  });
+  await migrate({ DB: { prepare: (sql) => watch(env.DB.prepare(sql)) } });
+  if (!failed) {
+    try {
+      await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('schema_mark', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(mark).run();
+    } catch (e) { /* se reia data viitoare */ }
+  }
+  ready = true;
+}
+
+function fingerprint(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return s.length + '-' + h.toString(36);
+}
+
+async function migrate(env) {
   // Creăm fiecare tabel separat — dacă unul eșuează, restul tot se creează
   // (un batch e atomic: o singură eroare ar anula crearea tuturor, inclusiv client_users).
   const tables = [
@@ -227,6 +262,4 @@ export async function ensureSchema(env) {
       await env.DB.prepare('PRAGMA foreign_keys=ON').run();
     }
   } catch (e) { /* dacă migrarea eșuează, nu blocăm pornirea */ }
-
-  ready = true;
 }
