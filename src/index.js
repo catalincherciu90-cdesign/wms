@@ -1,5 +1,5 @@
 // WMS — Cloudflare Worker (entry point + router)
-const APP_VERSION = 'v171';
+const APP_VERSION = 'v172';
 import { json, error, corsHeaders } from './lib/http.js';
 import { authenticate, hasRole } from './lib/auth.js';
 import { renderUI } from './ui.js';
@@ -305,6 +305,8 @@ export default {
 
     // Pagină de instalare cu QR (de scanat cu Zebra)
     if (path === '/instalare' || path === '/install') return pwa.installPage(env, url);
+    if (path === '/apk') return pwa.apk(env, true);        // aplicația nouă (WMS Task-uri)
+    if (path === '/apk-vechi') return pwa.apk(env, false); // aplicația veche
 
     // Digital Asset Links pentru APK (TWA) — leagă APK-ul de site ca să ascundă bara de adrese.
     // Setează TWA_PACKAGE și TWA_FINGERPRINT (SHA-256 din PWABuilder) ca variabile în Cloudflare.

@@ -308,7 +308,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v171";
+var APP_VERSION = "v172";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -1417,6 +1417,7 @@ var NAV = [
   ["users","Utilizatori","admin"],
   ["settings","Setări site","admin"],
   ["backup","Backup","admin"],
+  ["mobileapp","Aplicația de mobil","user_zebra"],
   ["tutorial","Tutorial / Ghid","user_zebra"]
 ];
 
@@ -1439,7 +1440,6 @@ function renderApp(){
     + '<div style="padding:10px 12px 14px"><img src="/assets/logo.png" alt="WSD Logistics" style="width:100%;max-width:150px;display:block"></div>'
     + nav
     + '<button class="ghost sm" style="margin:8px 6px 2px" onclick="scanCamera(handleScanResult)">📷 Scanează</button>'
-    + '<a class="ghost sm" href="/instalare" target="_blank" style="margin:2px 6px;text-align:center;text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--text);font-weight:600;font-size:12.5px;display:block">📲 Instalare Zebra (QR)</a>'
     + '<div style="flex:1"></div>'
     + '<div class="muted" style="padding:8px 12px;font-size:12px">'+esc(me.name)+'<br><span class="pill mut">'+esc(roleLabel(me.role))+'</span> <span class="muted" style="font-size:10px">'+APP_VERSION+'</span></div>'
     + '<button class="ghost sm" onclick="logout()">Ieșire</button>'
@@ -1599,6 +1599,7 @@ VIEWS.dashboard = function(){
       + dashTile("commercial","💼","Comercial","gestionar_sef")
       + dashTile("users","👤","Utilizatori","admin")
       + dashTile("backup","💾","Backup","admin")
+      + dashTile("mobileapp","📲","Aplicația de mobil","user_zebra")
       + dashTile("tutorial","📖","Tutorial","user_zebra")
       + '</div></div>';
 
@@ -2963,6 +2964,24 @@ window.serviceDelete = function(id){
   var sv=el("modalSave"); if(sv){ sv.textContent="Da, șterge"; sv.className="danger"; }
 };
 
+/* Descărcarea aplicației de mobil: QR pentru Zebra, buton, pași. /apk trimite mereu la ultimul fișier. */
+VIEWS.mobileapp = function(){
+  var u=location.origin+"/apk";
+  setMain(topbar("Aplicația de mobil")
+    + '<style>.mapp{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}.mapp .q{width:216px;flex:0 0 auto;text-align:center}.mapp .q>div{width:216px;height:216px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px}.mapp .q svg{width:100%;height:100%;display:block}.mapp .d{flex:1 1 300px;min-width:0}.mapp ol{margin:16px 0 0;padding-left:20px;line-height:1.55}.mapp li{margin-bottom:6px}.mapp a.bt{display:inline-block;text-decoration:none;border-radius:12px;padding:12px 18px;font-weight:700;background:var(--brand);color:#fff}.mapp a.bt.g{background:transparent;color:var(--text);border:1px solid var(--border)}</style>'
+    + '<div class="card" style="padding:22px;max-width:860px"><div class="mapp">'
+    + '<div class="q"><div id="mapp_qr"></div><p class="muted" style="font-size:13px;margin:8px 0 0">Scanează cu Zebra sau cu telefonul</p></div>'
+    + '<div class="d"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap;margin-bottom:10px"><img src="/assets/wms-task-192.png" alt="" width="56" height="56" style="border-radius:14px;flex:0 0 auto"><div><h2 style="margin:0">WMS Task-uri</h2><span class="muted" style="font-size:14px">Aplicația nouă, cu Paletel</span></div></div>'
+    + '<div class="row" style="gap:10px"><a class="bt" href="/apk">Descarcă pentru Android</a><a class="bt g" href="/app" target="_blank" rel="noopener">Deschide în browser</a></div>'
+    + '<ol><li>Scanează codul QR cu Zebra. Fișierul se descarcă singur.</li><li>Deschide fișierul și apasă <b>Instalează</b>. Dacă Android întreabă, permite instalarea din această sursă.</li><li>Deschide aplicația și intră cu contul sau cu badge-ul QR.</li></ol>'
+    + '<p class="muted" style="font-size:14px;margin:14px 0 0">Se instalează o singură dată. Schimbările noi apar singure în ea. Are nevoie de internet.</p>'
+    + '<p class="muted" style="font-size:14px;margin:8px 0 0"><b>Pe iPhone:</b> deschide '+esc(location.origin)+'/app în Safari, apasă Partajare, apoi „Adaugă pe ecranul principal”.</p>'
+    + '</div></div></div>'
+    + '<div class="card" style="padding:18px 22px;max-width:860px;margin-top:14px"><div class="row" style="justify-content:space-between;gap:12px"><div><b>Aplicația veche</b><div class="muted" style="font-size:14px">Merge în paralel, pe aceleași date, până o închidem.</div></div><a class="mapp" style="font-weight:600;color:var(--brand)" href="/apk-vechi">Descarcă aplicația veche</a></div></div>');
+  fetch(API+"/api/qr?data="+encodeURIComponent(u),{headers:token?{Authorization:"Bearer "+token}:{}}).then(function(r){ if(!r.ok) throw 0; return r.text(); })
+    .then(function(s){ var q=document.getElementById("mapp_qr"); if(q) q.innerHTML=s; })
+    .catch(function(){ var q=document.getElementById("mapp_qr"); if(q) q.innerHTML='<p class="muted" style="font-size:14px">Codul QR nu s-a încărcat. Scrie pe Zebra adresa '+esc(u)+'</p>'; });
+};
 VIEWS.settings = function(){
   setMain(topbar("Setări site") + '<div class="card" id="setcard" style="padding:20px;max-width:720px">Se încarcă…</div>');
   loadSiteContent().then(function(){

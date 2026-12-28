@@ -6,7 +6,7 @@
 <title>WSD WMS</title>
 <link rel="manifest" href="/app.webmanifest">
 <meta name="theme-color" content="#26264f">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/wms-task-192.png">
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 <style>
   /* Font: Figtree, licență SIL OFL 1.1 */

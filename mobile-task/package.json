@@ -1,0 +1,13 @@
+{
+  "name": "wsd-wms-task",
+  "version": "1.0.0",
+  "description": "APK pentru aplicația nouă de mobil (/app). Deschide mereu versiunea de pe live.",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
