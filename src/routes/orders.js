@@ -2,6 +2,7 @@
 // La finalizare, comanda generează automat mișcări de stoc (receiving / picking).
 import { json, error, readJson } from '../lib/http.js';
 import { internalEan } from './products.js';
+import { activeForOrder } from './receptions.js';
 
 // Un „lock" pe comandă expiră după atâtea secunde fără heartbeat (dispozitiv închis/căzut).
 const LOCK_TTL = 300;
@@ -114,6 +115,8 @@ export async function setStatus(request, env, ctx, user, params) {
   const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
   if (!order) return error('Comandă inexistentă', 404);
   if (order.status === 'completed') return error('Comanda e deja finalizată', 400);
+  const rec = await activeForOrder(env, id);
+  if (rec) return error('Comanda e în recepție acum (' + rec.code + ') — finalizeaz-o sau anuleaz-o din aplicația de mobil', 409);
   await env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?').bind(b.status, id).run();
   if (b.status === 'cancelled') await releaseLock(env, id); // anularea eliberează procesarea
   return json({ ok: true, status: b.status });
@@ -170,6 +173,8 @@ export async function complete(request, env, ctx, user, params) {
   if (!order) return error('Comandă inexistentă', 404);
   if (order.status === 'completed') return error('Comanda e deja finalizată', 400);
   if (order.status === 'cancelled') return error('Comanda e anulată', 400);
+  const rec = await activeForOrder(env, id);
+  if (rec) return error('Comanda e în recepție acum (' + rec.code + ') — finalizeaz-o sau anuleaz-o din aplicația de mobil', 409);
   // respectă lock-ul: doar cel care procesează (sau lock liber/învechit) o poate finaliza
   if (order.locked_by && order.locked_by !== user.sub && user.role !== 'admin') {
     const held = await env.DB.prepare(
@@ -327,6 +332,8 @@ export async function convertType(request, env, ctx, user, params) {
   const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first();
   if (!order) return error('Comandă inexistentă', 404);
   if (order.status === 'completed') return error('Comanda finalizată nu mai poate fi transformată', 400);
+  const rec = await activeForOrder(env, id);
+  if (rec) return error('Comanda e în recepție acum (' + rec.code + ') — finalizeaz-o sau anuleaz-o din aplicația de mobil', 409);
   const target = (b?.type === 'inbound' || b?.type === 'outbound') ? b.type : (order.type === 'inbound' ? 'outbound' : 'inbound');
   if (target === order.type) return json({ ok: true, type: order.type, code: order.code });
   const num = (String(order.code || '').replace(/[^0-9]/g, '') || String(id)).padStart(5, '0');
@@ -342,6 +349,8 @@ export async function remove(request, env, ctx, user, params) {
   const id = Number(params.id);
   const order = await env.DB.prepare('SELECT status FROM orders WHERE id = ?').bind(id).first();
   if (!order) return error('Comandă inexistentă', 404);
+  const rec = await activeForOrder(env, id);
+  if (rec) return error('Comanda e în recepție acum (' + rec.code + ') — finalizeaz-o sau anuleaz-o din aplicația de mobil', 409);
   // Comenzile finalizate pot fi șterse doar de admin (stocul deja mișcat NU se reversează automat).
   if (order.status === 'completed' && user.role !== 'admin') {
     return error('Doar un administrator poate șterge o comandă finalizată', 403);

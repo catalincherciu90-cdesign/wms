@@ -8,6 +8,10 @@ import siteHero from '../vendor/site-hero.png';
 import site1 from '../vendor/site-1.png';
 import site2 from '../vendor/site-2.png';
 import logo from '../vendor/logo.png';
+import ghidSalut from '../vendor/ghid-salut.png';
+import ghidArata from '../vendor/ghid-arata.png';
+import ghidFata from '../vendor/ghid-fata.png';
+import ghidGata from '../vendor/ghid-gata.png';
 import tutDashboard from '../vendor/tut-dashboard.jpg';
 import tutProduse from '../vendor/tut-produse.jpg';
 import tutStoc from '../vendor/tut-stoc.jpg';
@@ -22,7 +26,8 @@ import tutZebraCutii from '../vendor/tut-zebra-cutii.jpg';
 import tutZebraComenzi from '../vendor/tut-zebra-comenzi.jpg';
 import { corsHeaders } from '../lib/http.js';
 
-const IMAGES = { 'login-bg': loginBg, 'site-hero': siteHero, 'site-1': site1, 'site-2': site2, 'logo': logo };
+const IMAGES = { 'login-bg': loginBg, 'site-hero': siteHero, 'site-1': site1, 'site-2': site2, 'logo': logo,
+  'ghid-salut': ghidSalut, 'ghid-arata': ghidArata, 'ghid-gata': ghidGata, 'ghid-fata': ghidFata };
 const JPEGS = {
   'tut-dashboard': tutDashboard, 'tut-produse': tutProduse, 'tut-stoc': tutStoc,
   'tut-receptie': tutReceptie, 'tut-comenzi': tutComenzi, 'tut-cutii': tutCutii,

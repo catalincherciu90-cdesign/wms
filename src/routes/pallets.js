@@ -14,7 +14,7 @@ export async function list(request, env) {
       FROM pallet_items pi
       JOIN pallets pa ON pa.id = pi.pallet_id
       LEFT JOIN locations l ON l.id = pa.location_id
-      WHERE pi.product_id = ? AND pa.status <> 'shipped' AND pi.quantity > 0
+      WHERE pi.product_id = ? AND pa.status <> 'shipped' AND NOT (pa.status = 'draft' AND pa.reception_id IS NOT NULL) AND pi.quantity > 0
       ORDER BY pa.code`).bind(Number(productId)).all();
     return json({ pallets: results });
   }
@@ -52,7 +52,16 @@ export async function get(request, env, ctx, user, params) {
 }
 
 // verifică dacă mai e loc într-o locație (capacitate = nr. spații)
-async function hasFreeSpace(env, locationId, excludePalletId) {
+// Palet făcut la o recepție pe task-uri, care nu a ajuns încă în locație: marfa lui NU e
+// în stoc, deci nu se poate expedia/sparge/edita până la pasul „pune în locație".
+const awaitingPutaway = (p) => !!(p && p.reception_id && p.status === 'draft');
+const AWAITING_MSG = 'Paletul e dintr-o recepție nefinalizată: pune-l întâi în locație';
+async function blockIfAwaiting(env, id) {
+  const p = await env.DB.prepare('SELECT status, reception_id FROM pallets WHERE id = ?').bind(id).first();
+  return awaitingPutaway(p) ? error(AWAITING_MSG, 409) : null;
+}
+
+export async function hasFreeSpace(env, locationId, excludePalletId) {
   if (!locationId) return true;
   const loc = await env.DB.prepare('SELECT capacity FROM locations WHERE id = ?').bind(locationId).first();
   if (!loc || !loc.capacity || loc.capacity <= 0) return true; // capacitate nedefinită = fără limită
@@ -167,6 +176,7 @@ export async function ship(request, env, ctx, user, params) {
   const pallet = await env.DB.prepare('SELECT * FROM pallets WHERE id = ?').bind(id).first();
   if (!pallet) return error('Palet/colet inexistent', 404);
   if (pallet.status === 'shipped') return error('Deja expediat', 400);
+  if (awaitingPutaway(pallet)) return error(AWAITING_MSG, 409);
   const locationId = pallet.location_id;
   const { results: rows } = await env.DB.prepare('SELECT id, product_id, quantity, boxes, per_box FROM pallet_items WHERE pallet_id = ? AND quantity > 0').bind(id).all();
   if (!rows.length) return error('Nu are produse de expediat', 400);
@@ -237,6 +247,7 @@ export async function split(request, env, ctx, user, params) {
   const src = await env.DB.prepare('SELECT * FROM pallets WHERE id=?').bind(srcId).first();
   if (!src) return error('Palet/colet sursă inexistent', 404);
   if (src.status === 'shipped') return error('Sursa e deja expediată', 400);
+  if (awaitingPutaway(src)) return error(AWAITING_MSG, 409);
 
   const moves = (Array.isArray(b.items) ? b.items : [])
     .map((i) => ({ product_id: Number(i.product_id), quantity: Number(i.quantity) || 0 }))
@@ -252,6 +263,7 @@ export async function split(request, env, ctx, user, params) {
   if (b.to_id) dest = await env.DB.prepare('SELECT * FROM pallets WHERE id=?').bind(Number(b.to_id)).first();
   else if (b.to_code) dest = await env.DB.prepare("SELECT * FROM pallets WHERE code=? AND status<>'shipped'").bind(String(b.to_code).trim()).first();
   if ((b.to_id || b.to_code) && !dest) return error('Paletul destinație nu există (sau e expediat)', 404);
+  if (awaitingPutaway(dest)) return error(AWAITING_MSG, 409);
   if (dest && dest.id === srcId) return error('Destinația trebuie să fie diferită de sursă', 400);
   if (!dest) {
     const kind = ['colet', 'ambalaje'].includes(b.new_kind) ? b.new_kind : 'palet';
@@ -321,6 +333,7 @@ export async function update(request, env, ctx, user, params) {
   const id = Number(params.id);
   const existing = await env.DB.prepare('SELECT * FROM pallets WHERE id = ?').bind(id).first();
   if (!existing) return error('Palet inexistent', 404);
+  if (awaitingPutaway(existing)) return error(AWAITING_MSG, 409);
   const newLoc = b.location_id !== undefined ? (b.location_id ? Number(b.location_id) : null) : existing.location_id;
   // dacă se mută în altă locație, verifică spațiul
   if (newLoc && newLoc !== existing.location_id && !(await hasFreeSpace(env, newLoc, id))) {
@@ -341,18 +354,24 @@ export async function addItem(request, env, ctx, user, params) {
   const b = await readJson(request);
   const palletId = Number(params.id);
   if (!b?.product_id || !(Number(b.quantity) > 0)) return error('product_id și cantitate > 0 obligatorii', 400);
+  const blocked = await blockIfAwaiting(env, palletId);
+  if (blocked) return blocked;
   await env.DB.prepare('INSERT INTO pallet_items (pallet_id, product_id, quantity) VALUES (?, ?, ?)')
     .bind(palletId, Number(b.product_id), Number(b.quantity)).run();
   return json({ ok: true });
 }
 
 export async function removeItem(request, env, ctx, user, params) {
+  const blocked = await blockIfAwaiting(env, Number(params.id));
+  if (blocked) return blocked;
   await env.DB.prepare('DELETE FROM pallet_items WHERE id = ? AND pallet_id = ?')
     .bind(Number(params.itemId), Number(params.id)).run();
   return json({ ok: true });
 }
 
 export async function remove(request, env, ctx, user, params) {
+  const blocked = await blockIfAwaiting(env, Number(params.id));
+  if (blocked) return blocked;
   await env.DB.prepare('DELETE FROM pallets WHERE id = ?').bind(Number(params.id)).run(); // items cad prin CASCADE
   return json({ ok: true });
 }

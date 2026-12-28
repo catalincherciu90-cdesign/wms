@@ -3,55 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>WMS · Recepție</title>
+<title>WSD WMS</title>
 <link rel="manifest" href="/app.webmanifest">
-<meta name="theme-color" content="#0f1830">
+<meta name="theme-color" content="#f3f3ef">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
 <style>
-  :root{--brand:#2f6df6;--brand2:#1e51d6;--bg:#0f1830;--panel:#16213f;--panel2:#1e2c52;--text:#eef2fb;--muted:#9fb0d0;--border:#2b3a63;--good:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+  :root{--ink:#141414;--lime:#c6f24e;--lime2:#eaf7c8;--bg:#f3f3ef;--panel:#fff;--panel2:#f4f4ef;--text:#141414;--muted:#66666c;--border:#e6e5de;--good:#1c7c3c;--bad:#b42318;--warn:#8a5a00;--brand:#141414;--brand2:#2b2b2b;--shadow:0 6px 18px rgba(20,20,20,.05)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%}
-  body{font-family:system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px}
   #app{min-height:100%;display:flex;flex-direction:column}
-  header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
-  header .back{font-size:22px;background:none;border:none;color:var(--text);padding:2px 6px}
-  header h1{font-size:17px;margin:0;flex:1}
-  header .who{font-size:11px;color:var(--muted);text-align:right;line-height:1.2}
-  main{flex:1;padding:16px;overflow:auto}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .tile{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px 14px;text-align:center;font-weight:700;font-size:16px}
-  .tile .ic{font-size:34px;display:block;margin-bottom:8px}
-  .tile:active{background:var(--panel2)}
-  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 5px}
-  input,select{width:100%;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text)}
-  input:focus,select:focus{outline:none;border-color:var(--brand)}
-  .scanbox{border:2px dashed var(--brand);border-radius:14px;padding:6px;background:rgba(47,109,246,.08)}
-  button.big{width:100%;font-size:18px;font-weight:800;padding:16px;border:none;border-radius:14px;background:var(--brand);color:#fff;margin-top:16px}
-  button.big:active{background:var(--brand2)}
-  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
-  button.cam{width:100%;font-size:15px;font-weight:700;padding:12px;border:none;border-radius:12px;background:var(--panel2);color:var(--text);border:1px solid var(--border);margin-top:8px}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:12px}
+  svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  header{display:flex;align-items:center;gap:12px;padding:14px 16px 8px;background:var(--bg);position:sticky;top:0;z-index:5}
+  header .back{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);font-size:24px;line-height:1;padding:0 0 3px;box-shadow:var(--shadow);flex:0 0 auto}
+  header h1{font-size:20px;margin:0;flex:1;font-weight:800;letter-spacing:-.02em;min-width:0}
+  header .who{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
+  main{flex:1;padding:10px 16px 104px}
+  button{font-family:inherit;border:none;border-radius:12px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;padding:10px 14px}
+  button:active{opacity:.85}
+  button:disabled{opacity:.45}
+  button.big{width:100%;font-size:17px;font-weight:800;padding:16px;border-radius:16px;margin-top:14px}
+  button.big.lime,button.lime{background:var(--lime);color:var(--ink)}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--border)}
+  button.cam{width:100%;padding:12px;background:#fff;color:var(--ink);border:1px solid var(--border);margin-top:8px}
+  button.link{background:none;color:var(--muted);width:100%;padding:12px;margin-top:6px;font-weight:600;text-decoration:underline}
+  label{display:block;font-size:13px;color:var(--muted);font-weight:600;margin:14px 0 5px}
+  input,select,textarea{width:100%;font-family:inherit;font-size:17px;padding:14px;border-radius:14px;border:1px solid var(--border);background:#fff;color:var(--text)}
+  input[type=checkbox]{width:auto}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink)}
+  ::placeholder{color:#8b8b91}
+  .scanbox{border-radius:16px}
+  .scanbox input{border:2px solid var(--ink)}
+  .card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--shadow)}
   .muted{color:var(--muted)} .center{text-align:center}
   .row{display:flex;gap:10px}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--border)}
-  th{color:var(--muted);font-size:11px;text-transform:uppercase}
-  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
-  .pill.good{background:rgba(34,197,94,.18);color:var(--good)} .pill.bad{background:rgba(239,68,68,.18);color:var(--bad)}
-  .big-num{font-size:30px;font-weight:800}
+  th{color:var(--muted);font-size:12px}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--panel2);color:var(--muted);white-space:nowrap}
+  .pill.good{background:#e3f4e6;color:var(--good)} .pill.bad{background:#fde4e1;color:var(--bad)} .pill.warn{background:#fdf0cf;color:var(--warn)}
+  .big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
   .logo{height:40px;display:block;margin:0 auto 10px}
-  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111a33;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:50;max-width:90%;text-align:center;display:none}
-  #cam{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column}
-  #cam video{flex:1;width:100%;object-fit:cover}
+  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;box-shadow:0 8px 24px rgba(20,20,20,.3);z-index:80;width:max-content;max-width:90%;text-align:center;display:none}
+  #cam{position:fixed;inset:0;background:#000;z-index:90;display:none;flex-direction:column}
+  #cam video{flex:1;width:100%;min-height:0;object-fit:cover}
   #cam .bar{padding:14px;background:#000;text-align:center}
   .login-wrap{max-width:360px;margin:8vh auto 0}
-  .op-hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .op-hint{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+  /* Paletel */
+  header .ghid{width:46px;height:46px;border-radius:50%;background:#fff;padding:0;overflow:hidden;box-shadow:var(--shadow);flex:0 0 auto}
+  .pk,.chips{border-radius:16px}
+  .gd{display:flex;align-items:center;gap:6px;margin:0 0 10px} .hs+#guide .gd{margin:12px 0 0}
+  .gd .gm{background:none;padding:0;flex:0 0 auto;line-height:0} .gd img{animation:hop 2.6s ease-in-out infinite;transform-origin:50% 100%}
+  .gb{position:relative;flex:1;background:var(--lime2);border-radius:16px;padding:11px 13px;font-size:14px;line-height:1.35;font-weight:600}
+  .gb:before{content:"";position:absolute;left:-6px;top:50%;width:12px;height:12px;margin-top:-6px;background:var(--lime2);transform:rotate(45deg);border-radius:2px}
+  .gb .gl{background:none;color:var(--ink);padding:4px 0;font-size:14px;text-decoration:underline}
+  .gs{margin:12px 0 0;padding:0 0 0 26px;font-size:16px;line-height:1.4} .gs li{margin-bottom:10px;padding-left:4px} .gs li::marker{font-weight:800}
+  .pulse{animation:ring 1.6s ease-out infinite}
+  @keyframes hop{0%,70%,100%{transform:none}80%{transform:translateY(-4px) rotate(-3deg)}90%{transform:rotate(2deg)}}
+  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(122,170,0,.6)}70%,100%{box-shadow:0 0 0 11px rgba(122,170,0,0)}}
+  @media (prefers-reduced-motion:reduce){.gd img{animation:none}.pulse{animation:none;box-shadow:0 0 0 4px rgba(122,170,0,.5)}}
+  /* bara de jos: iconița activă în cerc negru */
+  #nav{position:fixed;left:0;right:0;bottom:0;z-index:40;height:76px;background:#fff;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+  #nav button{background:none;color:var(--muted);font-size:11px;font-weight:600;padding:4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;position:relative}
+  #nav .nic{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  #nav .on{color:var(--ink)} #nav .on .nic{background:var(--ink);color:#fff}
+  #nav .nb{position:absolute;top:2px;right:12px;min-width:19px;height:19px;border-radius:10px;background:var(--lime);color:var(--ink);font-size:11px;font-weight:800;line-height:19px;padding:0 5px}
+  /* căutare / scanare */
+  .hs{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:18px;padding:6px 6px 6px 14px;box-shadow:var(--shadow)}
+  .hs:focus-within{border-color:var(--ink)}
+  .hs input{flex:1;min-width:0;border:none;background:none;padding:9px 0;font-size:16px}
+  .hs button{width:44px;height:44px;border-radius:14px;padding:0;background:var(--panel2);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .hero{background:#161616;border-radius:26px;padding:20px;color:#fff;margin-top:14px}
+  .hero .hk{font-size:13px;color:#b9b9b9}
+  .hero .ht{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:4px 0 2px}
+  .hero .hd{font-size:14px;color:#cfcfcf}
+  .bar{height:9px;border-radius:9px;background:#e9e8e1;overflow:hidden;margin-top:12px} .hero .bar{background:#333}
+  .bar i{display:block;height:100%;background:var(--lime);border-radius:9px}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:18px;padding:13px 6px;text-align:center;color:var(--ink)}
+  .stat b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em} .stat span{font-size:12px;font-weight:500;color:var(--muted)}
+  .sech{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 0;font-size:17px;font-weight:800}
+  .sech span{font-size:13px;color:var(--muted);font-weight:600}
+  .task{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--border);border-radius:20px;padding:13px 14px;margin-top:10px;box-shadow:var(--shadow)}
+  .task .tic{width:48px;height:48px;border-radius:15px;background:var(--panel2);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .task.hot .tic{background:var(--lime)}
+  .task .tm{flex:1;min-width:0} .task .tm b{display:block;font-size:15.5px;line-height:1.25} .task .tm span{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:2px;line-height:1.35}
+  .task .tq{font-weight:800;font-size:15px;white-space:nowrap}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+  .tile{background:#fff;border:1px solid var(--border);border-radius:18px;padding:13px 6px;text-align:center;font-weight:700;font-size:13px;line-height:1.25;color:var(--ink)}
+  .tile .ic{font-size:22px;display:flex;align-items:center;justify-content:center;width:46px;height:46px;margin:0 auto 8px;border-radius:14px;background:var(--panel2)}
+  .tile:active{background:var(--lime2)}
+  /* recepție */
+  .steps{display:flex;gap:6px;margin-bottom:12px} .steps span{flex:1;text-align:center;font-size:12.5px;font-weight:700;padding:8px 2px;border-radius:12px;background:#e9e8e1;color:var(--muted)}
+  .steps .on{background:var(--ink);color:#fff} .steps .ok{background:var(--lime2);color:#3f5a00}
+  .it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;color:var(--ink);border-radius:0;padding:12px 0;border-top:1px solid var(--border);font-weight:500}
+  .it:first-child{border-top:none} .it .tm{flex:1;min-width:0} .it b{font-size:15px;line-height:1.3} .it .tm span.s{display:block;font-size:12.5px;color:var(--muted)}
+  .it .tq{font-weight:800;font-size:16px;white-space:nowrap}
+  .cc{border:2px solid var(--ink)}
+  .cc h2{font-size:19px;margin:2px 0 8px;letter-spacing:-.01em;line-height:1.2} .pills{display:flex;flex-wrap:wrap;gap:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px} .chips button{background:var(--panel2);color:var(--ink);font-size:14px;padding:11px 13px;border:1px solid var(--border)} .chips .on{background:var(--lime);border-color:var(--lime)}
+  .lv{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--border)} .lv .tm{flex:1;min-width:0;font-weight:700;font-size:15px} .lv .tm span{display:block;font-size:12.5px;font-weight:500;color:var(--muted)}
+  .lv button{width:46px;height:48px;padding:0;font-size:22px;background:var(--panel2);color:var(--ink)} .lv button.n{width:74px;font-size:20px;font-weight:800;background:#fff;border:2px solid var(--border)} .lv button.n.on{border-color:var(--ink)}
+  .pk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .pk button{background:var(--panel2);color:var(--ink);border-radius:16px;padding:13px 10px;text-align:left;font-size:13px;font-weight:600;line-height:1.3;display:flex;flex-direction:column;justify-content:space-between} .pk b{display:block;font-size:28px;font-weight:800;margin-top:6px}
+  .seg{display:flex;gap:8px} .seg button{flex:1;background:#fff;color:var(--ink);border:1px solid var(--border)} .seg .on{background:var(--ink);color:#fff}
+  #sheet{position:fixed;inset:0;z-index:70;background:rgba(20,20,20,.45);display:none;align-items:flex-end} #sheet.open{display:flex}
+  #sheet .sb{background:var(--bg);width:100%;max-height:92%;overflow:auto;border-radius:26px 26px 0 0;padding:20px 16px 22px} #sheet h2{margin:0 0 4px;font-size:20px;letter-spacing:-.02em}
+  .npv{font-size:42px;font-weight:800;text-align:center;padding:4px 0 10px} .np{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px} .np button{background:#fff;color:var(--ink);border:1px solid var(--border);font-size:24px;height:58px;border-radius:16px} .np button.lime{background:var(--lime);border-color:var(--lime);font-size:18px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="toast"></div>
+<div id="sheet" onclick="if(event.target===this)closeSheet()"></div>
 <div id="cam"><video id="camvid" playsinline></video><div class="bar"><button class="big ghost" onclick="closeCam()">Închide camera</button></div></div>
 
 <script>
@@ -65,7 +130,7 @@ var scanTarget = null; // funcție care primește codul scanat pe ecranul curent
 /* ====== Utilitare ====== */
 function el(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
-function toast(m,bad){ var t=el("toast"); t.textContent=m; t.style.background=bad?"#7f1d1d":"#111a33"; t.style.display="block"; clearTimeout(window._tt); window._tt=setTimeout(function(){t.style.display="none";},2600); }
+function toast(m,bad){ var t=el("toast"); t.textContent=m; t.style.background=bad?"#b42318":"#141414"; t.style.display="block"; clearTimeout(window._tt); window._tt=setTimeout(function(){t.style.display="none";},2600); }
 /* Feedback la scanare: sunet (beep) + vibrație. ok=true → scurt/înalt; ok=false → grav/dublu. */
 function feedback(ok){
   try{
@@ -189,10 +254,14 @@ function logout(){ stopOrdPoll(); if(typeof pickStopHb==="function") pickStopHb(
 /* ====== Ecrane ====== */
 function shell(title, body, opts){
   opts=opts||{};
-  var back = opts.back ? '<button class="back" onclick="'+opts.back+'">‹</button>' : '';
-  var who = me ? '<div class="who">'+esc(me.name||"")+'<br>'+esc(me.role||"")+'</div>' : '';
+  var back = opts.back ? '<button class="back" aria-label="Înapoi" onclick="'+opts.back+'">‹</button>' : '';
+  var who = me ? '<button class="ghid" aria-label="Ghidul aplicației" onclick="gHelp()"><img src="/assets/ghid-fata.png" alt="" width="46" height="46"></button>' : '';
+  var nav=opts.nav||(window._gop==="orders"?"orders":"menu"); window._scr=opts.g||window._gop||(opts.nav==="home"||opts.nav==="menu"?opts.nav:""); window._gop="";
+  if(opts.g) localStorage.setItem("wms_ghid_salut","1");
+  if(body.indexOf('id="guide"')<0) body='<div id="guide"></div>'+body;
   el("app").innerHTML =
-    '<header>'+back+'<h1>'+esc(title)+'</h1>'+who+'</header><main>'+body+'</main>';
+    '<header>'+back+'<h1>'+esc(title)+'</h1>'+who+'</header><main>'+body+'</main>'+navHtml(nav,window._nb||0);
+  closeSheet(); window.scrollTo(0,0);
 }
 
 function renderLogin(){
@@ -231,164 +300,425 @@ function doLogin(){
 
 function loadLocs(){ api("GET","/api/locations").then(function(d){ LOCS=(d.locations||[]).filter(function(l){return l.active!==0;}); }).catch(function(){}); }
 
-function renderMenu(){
-  scanTarget=function(code){ opLookup(code); };
-  shell("Toate funcțiile",
-    '<div class="grid">'
-    +tile("orders","📋","Comenzi<br>de pregătit")
-    +tile("depart","🚚","Marfa<br>a plecat")
-    +tile("lookup","🔎","Scanează<br>& caută")
-    +tile("receive","📥","Recepție")
-    +tile("pallet","📦","Recepție<br>palet/colet")
-    +tile("boxrecv","🧃","Recepție<br>pe cutii")
-    +tile("ship","📤","Expediere")
-    +tile("palletship","🚚","Expediere<br>palet/colet")
-    +tile("boxship","📤","Expediere<br>cutie")
-    +tile("spargere","✂️","Spargere<br>palet")
-    +tile("printlabel","🖨️","Imprimă<br>etichetă")
-    +tile("transfer","🔄","Transfer")
-    +tile("stock","✏️","Actualizare<br>stoc")
-    +tile("consum","♻️","Consumabile")
-    +tile("inventory","🧮","Inventar")
-    +'</div>'
-    +'<button class="big ghost" style="margin-top:22px" onclick="logout()">Ieșire</button>'
-    +'<div class="op-hint center" style="margin-top:10px">Scanează oricând cu laserul Zebra — te duce direct la produs.</div>', {back:"renderHome()"});
+/* ========== APLICAȚIA PE TASK-URI ========== */
+var IC={
+  home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  recv:'<path d="M12 3v11M7.5 10L12 14.5 16.5 10M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  menu:'<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>',
+  orders:'<path d="M8 4h8v3H8zM8 5.5H6a1 1 0 0 0-1 1V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6.500a1 1 0 0 0-1-1h-2M9 12h6M9 16h4"/>',
+  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M12 9v6M16 9v6"/>',
+  cam:'<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/>',
+  keys:'<path d="M3 7h18v10H3zM7 10.500h0M12 10.500h0M17 10.500h0M8 14h8"/>',
+  pallet:'<path d="M5 4h14v9H5zM3 16h18M5 16v4M12 16v4M19 16v4M12 4v4"/>',
+  pin:'<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+  count:'<path d="M4 6h10M4 12h7M4 18h7M15 16l2.500 2.500L22 14"/>'
+};
+function ico(n){ return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+IC[n]+'</svg>'; }
+function navHtml(on,badge){
+  function b(k,ic,lbl,fn,n){ return '<button class="'+(on===k?"on":"")+'" onclick="'+fn+'"><span class="nic">'+ico(ic)+'</span>'+(n?'<span class="nb">'+n+'</span>':'')+lbl+'</button>'; }
+  return '<div id="nav">'+b("home","home","Task-uri","renderHome()",badge)+b("recv","recv","Recepție","screenReceptions()")+b("orders","orders","Comenzi","startOp(\'orders\')")+b("menu","menu","Funcții","renderMenu()")+'</div>';
 }
-function tile(op,ic,label){ return '<div class="tile" onclick="startOp(\''+op+'\')"><span class="ic">'+ic+'</span>'+label+'</div>'; }
+function buc(n){ return Number(n||0).toLocaleString("ro-RO")+" buc"; }
+function pl(n,one,many){ n=Number(n)||0; var r=n%100; return n+(n===1?" "+one:((n===0||(r>0&&r<20))?" ":" de ")+many); }
+function dRo(s){ var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||""); return m?(m[3]+"."+m[2]+"."+m[1]):""; }
 
-/* ========== A DOUA APLICAȚIE: home pe task-uri + Recepție în pași ========== */
+/* Panou de jos: tastatură mare de cifre (fără câmp focusat → laserul merge mereu) și introducere cod de mână. */
+function sheet(html){ el("sheet").innerHTML='<div class="sb">'+html+'</div>'; el("sheet").className="open"; }
+window.closeSheet=function(){ el("sheet").className=""; el("sheet").innerHTML=""; };
+function numpad(title,val,cb){
+  var v=String(val||""), fresh=true;
+  window._np=function(k){
+    if(k==="ok"){ closeSheet(); return; }
+    if(k==="del"){ v=fresh?"":v.slice(0,-1); } else { v=(fresh?"":v)+k; if(v.length>6) v=v.slice(0,6); }
+    fresh=false; v=v.replace(/^0+(?=\d)/,""); el("np_v").textContent=v||"0"; cb(Number(v)||0);
+  };
+  var ks=["1","2","3","4","5","6","7","8","9","del","0","ok"];
+  sheet('<div class="center muted" style="font-weight:600">'+esc(title)+'</div><div class="npv" id="np_v">'+(v||"0")+'</div><div class="np">'
+    +ks.map(function(k){ return '<button'+(k==="ok"?' class="lime"':'')+(k==="del"?' aria-label="Șterge"':'')+' onclick="_np(\''+k+'\')">'+(k==="del"?"⌫":k==="ok"?"Gata":k)+'</button>'; }).join("")+'</div>');
+}
+window.typeCode=function(){
+  sheet('<h2>Scrie codul</h2><div class="op-hint">Pentru etichete rupte sau care nu se citesc.</div><label>Cod de bare</label><input id="tc_v" autocomplete="off" autocapitalize="characters">'
+    +'<button class="big" onclick="typeCodeOk()">Caută codul</button><button class="link" onclick="closeSheet()">Renunță</button>');
+  setTimeout(function(){ var i=el("tc_v"); if(i){ i.focus(); i.onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); typeCodeOk(); } }; } },60);
+};
+window.typeCodeOk=function(){ var v=el("tc_v").value.trim(); if(!v) return; closeSheet(); if(scanTarget) scanTarget(v); };
+function scanStrip(id,ph){
+  return '<div class="hs">'+ico("scan")+'<input id="'+id+'" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="'+ph+'" aria-label="'+ph+'">'
+    +'<button aria-label="Scrie codul" onclick="typeCode()">'+ico("keys")+'</button><button aria-label="Scanează cu camera" onclick="openCam(function(c){ if(scanTarget) scanTarget(c); })">'+ico("cam")+'</button></div>';
+}
+
+/* ---- Lista de task-uri (din server: aceeași pentru toți operatorii) ---- */
+function taskList(d){
+  var t=[];
+  (d.pallets||[]).forEach(function(p){ t.push({ic:"pin",hot:1,title:"Pune "+p.code+" în locație",sub:[p.client_name,p.order_code||p.reception_code].filter(Boolean).join(" · "),q:buc(p.total_qty),fn:"putOpen("+p.id+")",go:"Pune în locație"}); });
+  (d.receptions||[]).filter(function(r){ return r.status==="palletizing" && r.palletized<r.received; }).forEach(function(r){ t.push({ic:"pallet",hot:1,title:"Pune marfa pe paleți",sub:recWho(r),q:buc(r.received-r.palletized),fn:"recOpen("+r.id+")",go:"Fă paleți",a:r.palletized,b:r.received}); });
+  (d.receptions||[]).filter(function(r){ return r.status==="counting"; }).forEach(function(r){ t.push({ic:"count",hot:1,title:"Continuă numărarea",sub:recWho(r)+(r.created_by_name?" · începută de "+r.created_by_name:""),q:r.expected?(r.received+" / "+r.expected):buc(r.received),fn:"recOpen("+r.id+")",go:"Continuă",a:r.received,b:r.expected}); });
+  (d.orders||[]).forEach(function(o){ t.push({ic:"recv",title:"Recepție "+o.code,sub:[o.client_name||o.partner_name,pl(o.line_count,"produs","produse"),o.expected_date?("sosire "+dRo(o.expected_date)):""].filter(Boolean).join(" · "),q:buc(o.total_qty),fn:"ordIntro("+o.id+")",go:"Începe recepția"}); });
+  return t;
+}
+function recWho(r){ return [r.order_code||("Recepție liberă "+r.code),r.client_name].filter(Boolean).join(" · "); }
+function taskRow(t){ return '<button class="task'+(t.hot?" hot":"")+'" onclick="'+t.fn+'"><span class="tic">'+ico(t.ic)+'</span><span class="tm"><b>'+esc(t.title)+'</b><span>'+esc(t.sub)+'</span></span><span class="tq">'+esc(t.q)+'</span></button>'; }
 function renderHome(){
   scanTarget=function(code){ opLookup(code); };
-  shell("WSD WMS · Scanează",
-    '<div class="scanbox"><input id="h_scan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează orice cod (palet / produs / cutie / locație)"></div>'
-    +'<button class="cam" onclick="openCam(function(c){el(\'h_scan\').value=c;opLookup(c)})">📷 Scanează cu camera</button>'
-    +'<div id="s_res"></div>'
-    +'<button class="big" style="margin-top:18px;font-size:20px;padding:18px 16px" onclick="recvStart()">📥 Recepție (pași)</button>'
-    +'<button class="big ghost" style="margin-top:12px" onclick="renderMenu()">☰ Toate funcțiile</button>'
-    +'<button class="big ghost" style="margin-top:12px" onclick="logout()">Ieșire</button>'
-    +'<div class="op-hint center" style="margin-top:10px">Scanează oricând cu laserul Zebra — îți spune ce e.</div>');
+  shell("Bună, "+((me&&me.name)||"").split(" ")[0], scanStrip("h_scan","Scanează orice cod")+'<div id="s_res"></div><div id="h_tasks"><div class="muted center" style="padding:40px 0">Se încarcă task-urile…</div></div>',{nav:"home"});
   wireScan("h_scan", opLookup);
+  homeLoad();
 }
-function rwSteps(active){ var a=["1 Produse","2 Palet","3 Locație"]; return '<div style="margin-bottom:12px">'+a.map(function(t,i){ var on=(i+1)===active; return '<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-right:6px;'+(on?"background:var(--brand);color:#fff":"background:#1e2c52;color:#9fb0d0")+'">'+t+'</span>'; }).join("")+'</div>'; }
-window.recvStart=function(){ window._rw={items:[], kind:"palet", code:"", lot:"", colete:"", cur:null }; recvStep1(); };
-function recvStep1(){
-  scanTarget=function(code){ rwScan(code); };
-  shell("Recepție · Pasul 1/3",
-    rwSteps(1)
-    +'<div class="op-hint">Scanează fiecare produs și pune cantitatea. Când ai terminat, treci la palet.</div>'
-    +'<div class="scanbox"><input id="rw_scan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează produsul"></div>'
-    +'<button class="cam" onclick="openCam(function(c){el(\'rw_scan\').value=c;rwScan(c)})">📷 Scanează cu camera</button>'
-    +'<div id="rw_prod"></div>'
-    +'<div id="rw_list" style="margin-top:12px"></div>'
-    +'<button class="big" style="margin-top:14px" onclick="recvStep2()">Treci la palet →</button>'
-    , {back:"renderHome()"});
-  wireScan("rw_scan", rwScan);
-  rwRenderList();
+function homeLoad(){
+  if(!el("h_tasks")) return;
+  api("GET","/api/tasks").then(function(d){
+    var h=el("h_tasks"); if(!h) return;
+    var t=taskList(d), f=t[0], s=d.stats||{};
+    var hero = f
+      ? '<div class="hero"><div class="hk">Următorul task</div><div class="ht">'+esc(f.title)+'</div><div class="hd">'+esc(f.sub)+' · '+esc(f.q)+'</div>'
+        +(f.b?'<div class="bar"><i style="width:'+Math.min(100,Math.round(100*f.a/f.b))+'%"></i></div>':'')
+        +'<button class="big lime" onclick="'+f.fn+'">'+esc(f.go)+'</button></div>'
+      : '<div class="hero"><div class="hk">Task-uri</div><div class="ht">Totul e la zi</div><div class="hd">Când un client anunță marfă, recepția apare aici.</div><button class="big lime" onclick="recStart(null)">Recepție fără comandă</button></div>';
+    h.innerHTML=hero
+      +'<div class="stats"><button class="stat" onclick="startOp(\'lookup\')"><b>'+Number(s.stock||0).toLocaleString("ro-RO")+'</b><span>bucăți în stoc</span></button>'
+      +'<button class="stat" onclick="screenReceptions()"><b>'+(s.pallets||0)+'</b><span>paleți în stoc</span></button>'
+      +'<button class="stat" onclick="startOp(\'orders\')"><b>'+(s.to_prepare||0)+'</b><span>de pregătit</span></button></div>'
+      +(t.length>1?'<div class="sech">Mai departe<span>'+pl(t.length-1,"task","task-uri")+'</span></div>'+t.slice(1).map(taskRow).join(""):'');
+    window._nb=t.length; var n=el("nav"); if(n) n.outerHTML=navHtml("home",t.length);
+  }).catch(function(e){ var h=el("h_tasks"); if(h && !h.querySelector(".hero")) h.innerHTML='<div class="card center">'+esc(e.message)+'<button class="big ghost" onclick="renderHome()">Încearcă din nou</button></div>'; });
 }
-function rwScan(code){
-  code=(code||"").trim(); if(!code) return;
-  resolveProduct(code).then(function(p){
-    if(!p){ feedback(false); rwNewProduct(code); return; }
-    feedback(true); window._rw.cur=p;
-    var dq=1; if(code===p.bax_barcode && Number(p.bax_qty)>0){ dq=Number(p.bax_qty); }
-    el("rw_prod").innerHTML='<div class="card"><div class="muted" style="font-size:12px">'+esc(p.barcode||p.sku||"")+'</div><div style="font-size:17px;font-weight:800;margin-bottom:8px">'+esc(p.name)+'</div>'
-      +'<label>Cantitate</label><input id="rw_qty" type="number" inputmode="numeric" min="1" value="'+dq+'">'
-      +'<button class="big" style="margin-top:8px" onclick="rwAdd()">➕ Adaugă pe listă</button></div>';
-    setTimeout(function(){ var q=el("rw_qty"); if(q){ q.focus(); q.select(); } },80);
-  }).catch(function(e){ toast(e.message,true); });
-}
-window.rwAdd=function(){
-  var p=window._rw&&window._rw.cur; if(!p){ toast("Scanează un produs",true); return; }
-  var q=el("rw_qty")?Math.max(1,Math.round(Number(el("rw_qty").value)||0)):0; if(!(q>0)){ toast("Cantitate invalidă",true); return; }
-  var ex=window._rw.items.filter(function(x){return x.product_id===p.id;})[0];
-  if(ex){ ex.quantity+=q; } else { window._rw.items.push({product_id:p.id, name:p.name, quantity:q}); }
-  window._rw.cur=null; el("rw_prod").innerHTML=""; feedback(true); toast("Adăugat: "+q+" × "+p.name);
-  rwRenderList(); var s=el("rw_scan"); if(s){ s.value=""; s.focus(); }
+setInterval(function(){ if(token && el("h_tasks") && !document.hidden) homeLoad(); },20000); // task-uri noi / făcute de colegi
+
+window.screenReceptions=function(){
+  scanTarget=function(code){ renderHome(); opLookup(code); };
+  shell("Recepție",'<div id="rl" class="muted center" style="padding:30px 0">Se încarcă…</div>',{nav:"recv",g:"recl"});
+  api("GET","/api/tasks").then(function(d){
+    var h=el("rl"); if(!h) return; var t=taskList(d); h.className=""; h.style.padding="0";
+    h.innerHTML=(t.length?t.map(taskRow).join(""):'<div class="card center"><b>Nicio recepție în așteptare</b><div class="op-hint">Comenzile puse de clienți din portal apar aici.</div></div>')
+      +'<button class="big ghost" onclick="recStart(null)">Recepție fără comandă</button>';
+  }).catch(function(e){ var h=el("rl"); if(h) h.innerHTML='<div class="card">'+esc(e.message)+'</div>'; });
 };
-function rwRenderList(){
-  var h=el("rw_list"); if(!h) return; var it=window._rw.items;
-  if(!it.length){ h.innerHTML='<div class="muted center" style="font-size:13px">Niciun produs încă. Scanează ca să adaugi.</div>'; return; }
-  h.innerHTML='<div class="card"><div style="font-weight:700;margin-bottom:6px">Produse recepționate ('+it.length+')</div>'
-    +it.map(function(x,i){ return '<div class="row" style="justify-content:space-between;align-items:center;border-top:1px solid #1b2540;padding:7px 0"><span style="flex:1">'+esc(x.name)+'</span><span class="muted" style="margin-right:8px">'+x.quantity+'</span><button class="ghost sm" onclick="rwDel('+i+')">✕</button></div>'; }).join("")
-    +'</div>';
+function renderMenu(){
+  scanTarget=function(code){ renderHome(); opLookup(code); };
+  shell("Toate funcțiile",
+    '<div class="sech" style="margin-top:6px">Intrări</div><div class="grid">'
+    +tile("receive","📥","Recepție simplă")+tile("pallet","📦","Recepție palet/colet")+tile("boxrecv","🧃","Recepție pe cutii")+'</div>'
+    +'<div class="sech">Ieșiri</div><div class="grid">'
+    +tile("orders","📋","Comenzi de pregătit")+tile("depart","🚚","Marfa a plecat")+tile("ship","📤","Expediere")+tile("palletship","🟫","Expediere palet/colet")+tile("boxship","🗳️","Expediere cutie")+tile("consum","♻️","Consumabile")+'</div>'
+    +'<div class="sech">Stoc</div><div class="grid">'
+    +tile("lookup","🔎","Scanează și caută")+tile("transfer","🔄","Transfer")+tile("stock","✏️","Actualizare stoc")+tile("inventory","🧮","Inventar")+tile("spargere","✂️","Spargere palet")+tile("printlabel","🖨️","Imprimă etichetă")+'</div>'
+    +'<button class="big ghost" style="margin-top:24px" onclick="logout()">Ieșire din cont</button>',{nav:"menu"});
 }
-window.rwDel=function(i){ window._rw.items.splice(i,1); rwRenderList(); };
-function rwNewProduct(code){
-  window._rw.newcode=code;
-  el("rw_prod").innerHTML='<div class="card"><div style="font-weight:800;margin-bottom:4px">Produs nou</div>'
-    +'<div class="muted" style="font-size:12px;margin-bottom:8px">Cod: '+esc(code)+' — negăsit. Adaugă-l:</div>'
-    +'<label>Nume produs</label><input id="rw_nname" placeholder="Denumire" autocomplete="off">'
-    +'<label>Cantitate</label><input id="rw_nqty" type="number" inputmode="numeric" min="1" value="1">'
-    +'<button class="big" style="margin-top:8px" onclick="rwCreate()">Creează și adaugă</button></div>';
-  setTimeout(function(){ var n=el("rw_nname"); if(n) n.focus(); },100);
-}
-window.rwCreate=function(){
-  var name=el("rw_nname")?el("rw_nname").value.trim():""; if(!name){ toast("Scrie numele",true); return; }
-  var q=el("rw_nqty")?Math.max(1,Math.round(Number(el("rw_nqty").value)||0)):1;
-  api("POST","/api/products",{barcode:window._rw.newcode, name:name, unit:"buc"}).then(function(d){
-    window._rw.items.push({product_id:d.product.id, name:d.product.name, quantity:q});
-    feedback(true); toast("Creat + adăugat: "+d.product.name); el("rw_prod").innerHTML=""; rwRenderList();
-    var s=el("rw_scan"); if(s){ s.value=""; s.focus(); }
-  }).catch(function(e){ feedback(false); toast(e.message,true); });
+function tile(op,ic,label){ return '<button class="tile" onclick="startOp(\''+op+'\')"><span class="ic">'+ic+'</span>'+label+'</button>'; }
+
+/* ---- Recepția: 1 numără → 2 paleți → 3 locație ---- */
+var _rc=null, _cc=null, _pz=null, _pw=null, _rq=Promise.resolve(), _busy=false;
+function steps(n){ return '<div class="steps">'+["1 Numără","2 Paleți","3 Locație"].map(function(t,i){ return '<span class="'+(i+1===n?"on":(i+1<n?"ok":""))+'">'+t+'</span>'; }).join("")+'</div>'; }
+function oops(e){ if(e.shown) return; e.shown=true; feedback(false); toast(e.message,true); }
+function once(p){ if(_busy) return Promise.resolve(); _busy=true; return p().then(function(x){ _busy=false; return x; },function(e){ _busy=false; oops(e); throw e; }); }
+function quiet(){}
+
+window.ordIntro=function(id){
+  scanTarget=null;
+  shell("Recepție",'<div id="oi" class="muted center" style="padding:30px 0">Se încarcă…</div>',{back:"renderHome()",nav:"recv",g:"intro"});
+  api("GET","/api/orders/"+id).then(function(d){
+    var h=el("oi"); if(!h) return; h.className=""; h.style.padding="0"; var o=d.order;
+    var rows=(d.lines||[]).map(function(l){ return '<div class="it"><span class="tm"><b>'+esc(l.product_name)+'</b><span class="s">'+esc(l.sku)+'</span></span><span class="tq">'+l.quantity+'</span></div>'; })
+      .concat((d.new_items||[]).map(function(l){ return '<div class="it"><span class="tm"><b>'+esc(l.name)+'</b><span class="s">produs nou, intră în gestiune la scanare</span></span><span class="tq">'+l.quantity+'</span></div>'; })).join("");
+    h.innerHTML=steps(1)+'<div class="card" style="margin-top:0"><div class="muted">'+esc(o.client_name||o.partner_name||"")+'</div><div class="big-num">'+esc(o.code)+'</div>'
+      +'<div class="op-hint">'+[o.expected_date?("Sosire "+dRo(o.expected_date)):"",o.awb?("Aviz "+o.awb):"",o.origin,o.sender_contact].filter(Boolean).map(esc).join(" · ")+'</div></div>'
+      +'<div class="sech">Ce a anunțat clientul</div><div class="card" style="padding:4px 16px">'+rows+'</div>'
+      +'<button class="big lime" onclick="recStart('+o.id+')">Începe numărarea</button>';
+  }).catch(function(e){ oops(e); renderHome(); });
 };
-function recvStep2(){
-  if(!window._rw || !window._rw.items.length){ toast("Scanează cel puțin un produs",true); return; }
-  scanTarget=function(code){ var i=el("rw_code"); if(i){ i.value=(code||"").trim(); } window._rw.code=(code||"").trim(); feedback(true); toast("Cod palet: "+(code||"")); };
-  var k=window._rw.kind;
-  shell("Recepție · Pasul 2/3",
-    rwSteps(2)
-    +'<div class="op-hint">Pune produsele pe un palet. Scanează codul paletului dacă are unul; altfel îl generăm noi.</div>'
-    +'<div class="row" style="gap:8px;margin-bottom:10px">'
-      +'<button id="rk_p" class="'+(k==="palet"?"":"ghost")+'" onclick="rwKind(\'palet\')" style="flex:1">Palet</button>'
-      +'<button id="rk_c" class="'+(k==="colet"?"":"ghost")+'" onclick="rwKind(\'colet\')" style="flex:1">Colet</button>'
-      +'<button id="rk_a" class="'+(k==="ambalaje"?"":"ghost")+'" onclick="rwKind(\'ambalaje\')" style="flex:1">Ambalaje</button>'
-    +'</div>'
-    +'<div class="scanbox"><input id="rw_code" autocomplete="off" placeholder="Cod palet (gol = generat)" value="'+esc(window._rw.code||"")+'"></div>'
-    +'<label>Lot (opțional)</label><input id="rw_lot" autocomplete="off" value="'+esc(window._rw.lot||"")+'">'
-    +'<div id="rw_list2" style="margin-top:12px"></div>'
-    +'<button class="big" style="margin-top:14px" onclick="recvStep3()">Treci la locație →</button>'
-    , {back:"recvStep1()"});
-  wireScan("rw_code", function(c){ var i=el("rw_code"); if(i) i.value=c; window._rw.code=(c||"").trim(); });
-  var h=el("rw_list2"); var it=window._rw.items;
-  h.innerHTML='<div class="card"><div style="font-weight:700;margin-bottom:6px">Pe palet ('+it.length+' produse)</div>'+it.map(function(x){ return '<div class="row" style="justify-content:space-between;border-top:1px solid #1b2540;padding:6px 0"><span style="flex:1">'+esc(x.name)+'</span><span class="muted">'+x.quantity+'</span></div>'; }).join("")+'</div>';
+window.recStart=function(orderId){ once(function(){ return api("POST","/api/receptions",orderId?{order_id:orderId}:{}); }).then(function(d){ if(d) recShow(d); }).catch(quiet); };
+window.recOpen=function(id){ api("GET","/api/receptions/"+id).then(recShow).catch(oops); };
+function recShow(d){ _rc=d; _cc=null; closeSheet(); if(d.reception.status==="counting") screenCount(); else if(d.reception.status==="palletizing") screenPallets(); else renderHome(); }
+function recSub(){ var r=_rc.reception; return [r.order_code||r.code,r.client_name].filter(Boolean).map(esc).join(" · "); }
+function rurl(x){ return "/api/receptions/"+_rc.reception.id+(x||""); }
+
+/* 1. Numărarea */
+function screenCount(){
+  scanTarget=function(code){ closeSheet(); rcScan(code); };
+  shell("Numără marfa", steps(1)+'<div class="op-hint" style="margin:-2px 0 10px">'+recSub()+'</div>'+scanStrip("rc_scan","Scanează produsul")
+    +'<div id="guide"></div><div id="rc_card"></div><div id="rc_list"></div>'
+    +'<button class="big" id="rc_done" onclick="rcFinish()">Am terminat de numărat</button>'
+    +'<button class="link" onclick="recCancel()">Renunță la recepție</button>',{back:"renderHome()",nav:"recv",g:"count"});
+  wireScan("rc_scan", rcScan); rcList(); ccRender();
 }
-window.rwKind=function(k){ if(el("rw_code")) window._rw.code=el("rw_code").value; if(el("rw_lot")) window._rw.lot=el("rw_lot").value; window._rw.kind=k; recvStep2(); };
-function recvStep3(){
-  if(el("rw_code")) window._rw.code=el("rw_code").value.trim();
-  if(el("rw_lot")) window._rw.lot=el("rw_lot").value.trim();
-  scanTarget=function(code){ rwPickLoc(code); };
-  shell("Recepție · Pasul 3/3",
-    rwSteps(3)
-    +'<div class="op-hint">Scanează sau alege locația. Abia acum crește stocul.</div>'
-    +'<div class="scanbox"><input id="rw_lscan" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Scanează locația"></div>'
-    +'<label>Sau alege locația</label><select id="rw_loc">'+locOptions()+'</select>'
-    +'<div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:4px">Rezumat</div>'
-      +'<div class="muted" style="font-size:13px">'+pltKindName(window._rw.kind)+(window._rw.code?(" · cod "+esc(window._rw.code)):" · cod generat")+(window._rw.lot?(" · lot "+esc(window._rw.lot)):"")+'</div>'
-      +'<div style="margin-top:6px">'+window._rw.items.map(function(x){ return esc(x.name)+" × "+x.quantity; }).join("<br>")+'</div></div>'
-    +'<button class="big" style="margin-top:14px;font-size:19px;padding:16px" onclick="rwCommit()">✅ Finalizează recepția</button>'
-    , {back:"recvStep2()"});
-  wireScan("rw_lscan", rwPickLoc);
+function itState(i){
+  if(!i.expected) return _rc.reception.order_id?'<span class="pill warn">neanunțat</span>':"";
+  var d=i.received-i.expected;
+  return !i.received?'<span class="pill">de numărat</span>':d===0?'<span class="pill good">corect</span>':d<0?'<span class="pill warn">lipsesc '+(-d)+'</span>':'<span class="pill bad">'+d+' în plus</span>';
 }
-function rwPickLoc(code){
-  code=(code||"").trim(); if(!code) return;
-  var l=LOCS.filter(function(x){ return String(x.code).toLowerCase()===code.toLowerCase(); })[0];
-  if(!l){ feedback(false); toast("Locație negăsită: "+code,true); return; }
-  feedback(true); if(el("rw_loc")) el("rw_loc").value=l.id; toast("Locație: "+l.code);
+function rcList(){
+  var h=el("rc_list"); if(!h) return; var its=_rc.items, an=_rc.announced||[];
+  var ex=its.reduce(function(a,i){return a+i.expected;},0)+an.reduce(function(a,i){return a+i.quantity;},0), rx=its.reduce(function(a,i){return a+i.received;},0);
+  h.innerHTML='<div class="sech">'+(ex?"Numărat":"Produse")+'<span>'+(ex?(rx+" din "+ex+" buc"):buc(rx))+'</span></div>'
+    +(ex?'<div class="bar"><i style="width:'+Math.min(100,Math.round(100*rx/ex))+'%"></i></div>':'')
+    +((its.length+an.length)?'<div class="card" style="padding:4px 16px">'
+      +its.map(function(i){ return '<button class="it" onclick="rcPick('+i.product_id+')"><span class="tm"><b>'+esc(i.name)+'</b><span class="s">'+esc(i.barcode||i.sku)+'</span>'+itState(i)+'</span><span class="tq">'+i.received+(i.expected?' / '+i.expected:'')+'</span></button>'; }).join("")
+      +an.map(function(a){ return '<button class="it" onclick="rcNew('+a.id+')"><span class="tm"><b>'+esc(a.name)+'</b><span class="s">produs nou, nu e încă în gestiune</span><span class="pill">de numărat</span></span><span class="tq">0 / '+a.quantity+'</span></button>'; }).join("")
+      +'</div>':'<div class="op-hint">Scanează primul produs.</div>')
+    +(_rc.counts.length?'<details style="margin-top:12px"><summary class="muted" style="padding:10px 2px;font-weight:600">Ce s-a numărat până acum ('+_rc.counts.length+')</summary><div class="card" style="padding:4px 16px;margin-top:4px">'
+      +_rc.counts.slice().reverse().map(function(c){ var p=its.filter(function(i){return i.product_id===c.product_id;})[0]||{}; return '<div class="it"><span class="tm"><b>'+esc(p.name)+'</b><span class="s">'+esc(cTxt(c))+' · '+esc(c.user_name||"")+'</span></span><span class="tq">'+c.quantity+'</span><button class="ghost" aria-label="Șterge numărătoarea" onclick="rcDel('+c.id+')">✕</button></div>'; }).join("")+'</div></details>':'');
 }
-window.rwCommit=function(){
-  var rw=window._rw; if(!rw||!rw.items.length){ toast("Nimic de recepționat",true); return; }
-  var loc=el("rw_loc")?Number(el("rw_loc").value):0; if(!loc){ toast("Alege locația",true); return; }
-  var body={ kind:rw.kind, location_id:loc, lot: rw.lot||null,
-    items: rw.items.map(function(x){ return {product_id:x.product_id, quantity:x.quantity}; }) };
-  if(rw.code) body.code=rw.code;
-  api("POST","/api/pallets/receive",body).then(function(r){
-    feedback(true); toast("Recepție finalizată: "+r.pallet.code);
-    api("POST","/api/print/jobs",{type:"pallet", ref_id:r.pallet.id, code:r.pallet.code}).catch(function(){});
-    window._rw=null; renderHome();
-  }).catch(function(e){ feedback(false); toast(e.message,true); });
+function cTxt(c){ return [c.masters?pl(c.masters,"cutie mare","cutii mari"):"",c.inners?pl(c.inners,"cutie mică","cutii mici"):"",c.pieces?pl(c.pieces,"bucată","bucăți"):""].filter(Boolean).join(" + "); }
+window.rcDel=function(id){ once(function(){ return api("DELETE",rurl("/counts/"+id)); }).then(function(d){ if(d){ _rc=d; rcList(); if(_cc&&_cc.product){ var i=d.items.filter(function(x){return x.product_id===_cc.product.id;})[0]; _cc.received=i?i.received:0; ccRender(); } toast("Numărătoare ștearsă"); } }).catch(quiet); };
+/* Scanările merg pe rând, ca o rafală rapidă să nu piardă nimic. */
+function rcScan(code){ code=(code||"").trim(); if(!code) return; _rq=_rq.then(function(){ return rcDo(code); }).catch(quiet); }
+function rcDo(code){
+  var c=_cc;
+  if(c && c.product && c.mode==="qty" && (code===c.product.barcode||code===c.product.sku||code===c.product.bax_barcode)){
+    if(code===c.product.bax_barcode && code!==c.product.barcode && c.ipm) ccBump("m",1); else ccBump(c.act,1);
+    feedback(true); return;
+  }
+  var save=(c && c.product && c.mode==="qty" && ccTotal()>0)?ccSave():Promise.resolve(); // alt produs scanat → salvează întâi ce era pe ecran
+  return save.then(function(){ return api("POST",rurl("/scan"),{code:code}); }).then(function(d){
+    if(d.found){ feedback(true); ccOpen(d,true); }
+    else { feedback(false); _cc={unknown:true,code:code,ann:d.announced||[]}; ccRender(); ccTop(); ccPrefill(code); }
+  }).catch(function(e){ oops(e); });
+}
+window.rcPick=function(pid){ var i=_rc.items.filter(function(x){return x.product_id===pid;})[0]; if(!i) return;
+  if(_cc && _cc.product && _cc.product.id===pid){ el("rc_card").scrollIntoView({block:"center"}); return; }
+  _rq=_rq.then(function(){ return ((_cc&&_cc.product&&_cc.mode==="qty"&&ccTotal()>0&&!_cc.auto)?ccSave():Promise.resolve()).then(function(){ return api("POST",rurl("/scan"),{code:i.barcode||i.sku}); }).then(function(d){ if(d.found) ccOpen(d,false); }).catch(oops); }); };
+window.rcNew=function(id){ var a=_rc.announced.filter(function(x){return x.id===id;})[0]; _cc={unknown:true,code:a.barcode||"",ann:_rc.announced,sel:id}; ccRender(); ccTop(); };
+
+function ccOpen(d,scanned){
+  _cc=d; d.scanned=scanned; d.m=0; d.i=0; d.pc=0;
+  if(d.packs.length) ccUse(d.packs[0].pcs_per_inner,d.packs[0].inner_per_master||0);
+  else if(d.received>0) ccUse(1,0); // deja numărat la bucăți în recepția asta
+  else { d.mode="pack"; d.ppi=0; d.ipm=0; if(Number(d.product.bax_qty)>0) d.ipm=Number(d.product.bax_qty); }
+  ccRender(); ccTop();
+}
+/* Alege baxarea; prima scanare se numără o dată, pe treapta potrivită. */
+function ccUse(ppi,ipm){
+  var c=_cc; c.ppi=ppi; c.ipm=ipm; c.mode="qty";
+  if(!ipm) c.m=0; if(!(ppi>1)) c.i=0;
+  if(c.auto||!(c.m+c.i+c.pc)){ c.m=c.i=c.pc=0; c.act=(c.is_bax&&ipm)?"m":(ppi>1?"i":"pc"); if(c.scanned){ c[c.act]=1; c.auto=true; } }
+  else if((c.act==="m"&&!ipm)||(c.act==="i"&&!(ppi>1))) c.act="pc";
+}
+function ccTotal(){ var c=_cc; return c.m*(c.ipm||0)*(c.ppi||1)+c.i*(c.ppi||0)+c.pc; }
+function ccTouch(k){ var c=_cc; if(c.auto && k!==c.act) c[c.act]=0; c.auto=false; c.act=k; }
+window.ccBump=function(k,n){ ccTouch(k); _cc[k]=Math.max(0,_cc[k]+n); ccRender(); };
+var LV={m:"Cutii mari",i:"Cutii mici",pc:"Bucăți"};
+window.ccPad=function(k){ ccTouch(k); ccRender(); numpad(LV[k],_cc[k],function(v){ _cc[k]=v; ccRender(); }); };
+window.ccPackPad=function(k){ numpad(k==="ppi"?"Bucăți într-o cutie mică":(_cc.ppi>1?"Cutii mici într-o cutie mare":"Bucăți într-o cutie mare"),_cc[k],function(v){ _cc[k]=v; ccRender(); }); };
+window.ccPackSave=function(){ var c=_cc; if(!c.ppi&&!c.ipm){ toast("Pune câte bucăți sunt într-o cutie",true); return; } var p=c.ppi||1; if(!c.packs.some(function(x){return x.pcs_per_inner===p&&(x.inner_per_master||0)===(c.ipm||0);})) c.packs.push({pcs_per_inner:p,inner_per_master:c.ipm||0}); ccUse(p,c.ipm||0); ccRender(); };
+window.ccPackNew=function(){ var c=_cc; c.mode="pack"; c.old=[c.ppi,c.ipm]; c.ppi=0; c.ipm=0; ccRender(); };
+window.ccPackBack=function(){ var c=_cc; if(c.old){ c.ppi=c.old[0]; c.ipm=c.old[1]; c.mode="qty"; ccRender(); } else { _cc=null; ccRender(); } };
+window.ccPackSet=function(p,m){ ccUse(p,m); ccRender(); };
+window.ccDrop=function(){ _cc=null; ccRender(); };
+function ccTop(){ setTimeout(function(){ var g=el("guide"); if(g&&el("rc_card")&&_cc) window.scrollTo(0,Math.max(0,g.getBoundingClientRect().top+window.scrollY-64)); },60); }
+function pkTxt(p){ var a=p.pcs_per_inner,b=p.inner_per_master; return a>1?(a+" / cutie mică"+(b?" · "+(a*b)+" / cutie mare":"")):(b?(b+" / cutie mare"):"Doar bucăți"); }
+function ccRender(){
+  var h=el("rc_card"); if(!h) return; var c=_cc; if(!c){ h.innerHTML=""; return; }
+  if(c.unknown){ h.innerHTML=ccUnknown(c); ccClients(); return; }
+  var p=c.product, own=p.client_id&&_rc.reception.client_id&&p.client_id!==_rc.reception.client_id;
+  var s='<div class="card cc"><div class="muted" style="font-size:13px">'+esc(p.barcode||p.sku)+'</div><h2>'+esc(p.name)+'</h2><div class="pills">'
+    +'<span class="pill '+(p.stock>0?"good":"")+'">'+(p.stock>0?("în stoc "+buc(p.stock)):"în gestiune, fără stoc")+'</span>'
+    +(c.expected?'<span class="pill">anunțat '+c.expected+' · numărat '+c.received+'</span>':(_rc.reception.order_id?'<span class="pill warn">neanunțat de client</span>':(c.received?'<span class="pill">numărat '+c.received+'</span>':'')))
+    +(own?'<span class="pill bad">produs al altui client: '+esc(p.client_name||"")+'</span>':'')+'</div>';
+  if(c.mode==="pack"){
+    var box=(c.ppi||1)*(c.ipm||0);
+    s+='<div class="sech" style="margin-top:16px">Cum e baxat?</div><div class="pk"><button onclick="ccPackPad(\'ppi\')">Bucăți într-o cutie mică<b>'+(c.ppi||"–")+'</b></button>'
+      +'<button onclick="ccPackPad(\'ipm\')">'+(c.ppi>1?"Cutii mici":"Bucăți")+' într-o cutie mare<b>'+(c.ipm||"–")+'</b></button></div>'
+      +(c.ipm&&c.ppi>1?'<div class="op-hint">O cutie mare are '+box+' buc.</div>':'<div class="op-hint">Completează doar ce există. Data viitoare apare gata aleasă.</div>')
+      +'<button class="big lime" onclick="ccPackSave()">Folosește baxarea</button><button class="big ghost" style="margin-top:8px" onclick="ccPackSet(1,0)">Fără cutii, doar bucăți</button><button class="link" onclick="ccPackBack()">Înapoi</button></div>';
+    h.innerHTML=s; return;
+  }
+  s+='<div class="chips">'+c.packs.map(function(k){ return '<button class="'+(k.pcs_per_inner===c.ppi&&(k.inner_per_master||0)===(c.ipm||0)?"on":"")+'" onclick="ccPackSet('+k.pcs_per_inner+','+(k.inner_per_master||0)+')">'+pkTxt(k)+'</button>'; }).join("")
+    +(!c.packs.some(function(k){return k.pcs_per_inner===1&&!k.inner_per_master;})?'<button class="'+(c.ppi===1&&!c.ipm?"on":"")+'" onclick="ccPackSet(1,0)">Doar bucăți</button>':'')
+    +'<button onclick="ccPackNew()">+ Altă baxare</button></div><div style="margin-top:12px">';
+  function lv(k,sub){ return '<div class="lv"><div class="tm">'+LV[k]+(sub?'<span>'+sub+'</span>':'')+'</div><button aria-label="Mai puțin" onclick="ccBump(\''+k+'\',-1)">−</button><button class="n'+(c.act===k?" on":"")+'" onclick="ccPad(\''+k+'\')">'+c[k]+'</button><button aria-label="Mai mult" onclick="ccBump(\''+k+'\',1)">+</button></div>'; }
+  var tot=ccTotal(), after=c.received+tot;
+  s+=(c.ipm?lv("m","câte "+(c.ipm*(c.ppi||1))+" buc"):"")+(c.ppi>1?lv("i","câte "+c.ppi+" buc"):"")+lv("pc","desfăcute")+'</div>'
+    +(c.expected&&after>c.expected?'<div class="op-hint" style="color:var(--bad);font-weight:600">Cu '+(after-c.expected)+' mai mult decât a anunțat clientul.</div>':'')
+    +'<div class="op-hint">Scanează din nou același cod ca să adaugi câte unul.</div>'
+    +'<button class="big lime" '+(tot?'':'disabled ')+'onclick="ccAdd()">Adaugă '+buc(tot)+'</button><button class="link" onclick="ccDrop()">Renunță la produs</button></div>';
+  h.innerHTML=s;
+}
+function ccSave(){
+  var c=_cc;
+  return once(function(){ return api("POST",rurl("/counts"),{product_id:c.product.id,masters:c.m,inners:c.i,pieces:c.pc,pcs_per_inner:(c.ppi>1||c.ipm)?(c.ppi||1):0,inner_per_master:c.ipm||0}); }).then(function(d){
+    if(!d) throw new Error("ocupat"); toast("Adăugat: "+buc(ccTotal())+" · "+c.product.name); _rc=d; _cc=null; ccRender(); rcList();
+  });
+}
+window.ccAdd=function(){ _rq=_rq.then(function(){ if(!_cc||!_cc.product||!(ccTotal()>0)) return; return ccSave().then(function(){ feedback(true); }); }).catch(quiet); };
+
+/* Cod necunoscut → adaugă produsul în gestiune */
+function ccUnknown(c){
+  var free=!_rc.reception.client_id;
+  return '<div class="card cc"><div class="pills"><span class="pill bad">nu e în gestiune</span></div><h2 style="margin-top:8px">'+esc(c.code||"Produs fără cod de bare")+'</h2>'
+    +(c.ann.length?'<div class="op-hint">Clientul a anunțat produse noi. E unul dintre ele?</div><div class="chips">'+c.ann.map(function(a){ return '<button class="'+(c.sel===a.id?"on":"")+'" onclick="ccSel('+a.id+')">'+esc(a.name)+' · '+a.quantity+' buc</button>'; }).join("")+'<button class="'+(!c.sel?"on":"")+'" onclick="ccSel(0)">Alt produs</button></div>':'')
+    +(c.sel?'':'<label>Numele produsului</label><input id="nu_name" autocomplete="off" value="'+esc(c.name||"")+'" oninput="_cc.name=this.value">')
+    +(free?'<label>Al cui e?</label><select id="nu_client" onchange="_cc.client=this.value"><option value="">Intern (fără client)</option></select>':'')
+    +(c.code?'':'<div class="op-hint">Primește un cod de bare generat de noi.</div>')
+    +'<button class="big lime" onclick="ccCreate()">Adaugă produsul în gestiune</button><button class="link" onclick="ccDrop()">Renunță</button></div>';
+}
+window.ccSel=function(id){ _cc.sel=id||0; ccRender(); };
+function ccClients(){ var s=el("nu_client"); if(!s) return; function fill(){ var s2=el("nu_client"); if(s2&&window._cl) s2.innerHTML='<option value="">Intern (fără client)</option>'+window._cl.map(function(c){ return '<option value="'+c.id+'"'+(String(c.id)===String(_cc.client)?" selected":"")+'>'+esc(c.name)+'</option>'; }).join(""); } if(window._cl) fill(); else api("GET","/api/clients").then(function(d){ window._cl=(d.clients||[]).filter(function(c){return c.active!==0;}); fill(); }).catch(quiet); }
+function ccPrefill(code){ if(!/^\d{8,14}$/.test(code)) return; api("GET","/api/barcode-lookup?code="+encodeURIComponent(code)).then(function(r){ if(r&&r.found&&_cc&&_cc.unknown&&_cc.code===code&&!_cc.name){ _cc.name=r.name; var i=el("nu_name"); if(i&&!i.value) i.value=r.name; } }).catch(quiet); }
+window.ccCreate=function(){
+  var c=_cc, b={barcode:c.code}; if(c.sel) b.new_item_id=c.sel; else { b.name=(c.name||"").trim(); if(!b.name){ toast("Scrie numele produsului",true); return; } } if(c.client) b.client_id=Number(c.client);
+  once(function(){ return api("POST",rurl("/products"),b); }).then(function(d){ if(!d) return; feedback(true); toast("Adăugat în gestiune: "+d.product.name);
+    if(!c.code) api("POST","/api/print/jobs",{type:"product",ref_id:d.product.id,code:d.product.barcode,title:d.product.name}).catch(quiet);
+    return api("GET",rurl()).then(function(r){ _rc=r; rcList(); ccOpen(d,true); }); }).catch(quiet);
 };
 
-window.startOp=function(op){ if(op==="lookup") screenLookup(); else if(op==="receive") screenMove("receive"); else if(op==="ship") screenMove("ship"); else if(op==="transfer") screenTransfer(); else if(op==="orders") screenOrders(); else if(op==="depart") screenDepartList(); else if(op==="stock") screenStockSet(); else if(op==="pallet") screenPallet(); else if(op==="boxrecv") screenBoxReceive(); else if(op==="boxship") screenBoxShip(); else if(op==="consum") screenConsum(); else if(op==="palletship") screenPalletShip(); else if(op==="spargere") screenSplit(); else if(op==="printlabel") screenPrintLabel(); else if(op==="inventory") screenInventory(); };
+window.rcFinish=function(){
+  _rq=_rq.then(function(){ return (_cc&&_cc.product&&_cc.mode==="qty"&&ccTotal()>0)?ccSave():null; }).then(function(){
+    if(!_rc.items.some(function(i){return i.received>0;})){ toast("Nu ai numărat încă nimic",true); return; }
+    var df=_rc.items.filter(function(i){ return i.received!==i.expected; }), an=_rc.announced||[];
+    var ord=_rc.reception.order_id;
+    sheet('<h2>'+(ord?(df.length||an.length?"Diferențe față de comandă":"Totul corespunde"):"Gata cu numărarea?")+'</h2>'
+      +'<div class="op-hint">'+(ord?(df.length||an.length?"Verifică înainte să mergi mai departe. Pe comandă rămâne trecut ce a venit de fapt.":"Ai numărat exact ce a anunțat clientul."):buc(_rc.items.reduce(function(a,i){return a+i.received;},0))+" de pus pe paleți.")+'</div>'
+      +(ord&&(df.length||an.length)?'<div class="card" style="padding:4px 16px">'+df.map(function(i){ return '<div class="it"><span class="tm"><b>'+esc(i.name)+'</b><br>'+(i.received?itState(i):'<span class="pill bad">nu a venit</span>')+'</span><span class="tq">'+i.received+' / '+i.expected+'</span></div>'; }).join("")
+        +an.map(function(a){ return '<div class="it"><span class="tm"><b>'+esc(a.name)+'</b><br><span class="pill bad">nu a venit</span></span><span class="tq">0 / '+a.quantity+'</span></div>'; }).join("")+'</div>':'')
+      +'<button class="big lime" onclick="rcFinishOk()">Confirmă și treci la paleți</button><button class="big ghost" style="margin-top:8px" onclick="closeSheet()">Mai număr</button>');
+  }).catch(quiet);
+};
+window.rcFinishOk=function(){ once(function(){ return api("POST",rurl("/finish-count")); }).then(function(d){ if(d){ feedback(true); recShow(d); } }).catch(quiet); };
+window.recCancel=function(){ sheet('<h2>Renunți la recepție?</h2><div class="op-hint">Ce ai numărat se șterge'+(_rc.reception.order_id?', iar comanda '+esc(_rc.reception.order_code)+' rămâne de recepționat':'')+'. Stocul nu se schimbă.</div><button class="big" style="background:var(--bad)" onclick="recCancelOk()">Renunță la recepție</button><button class="big ghost" style="margin-top:8px" onclick="closeSheet()">Înapoi</button>'); };
+window.recCancelOk=function(){ once(function(){ return api("POST",rurl("/cancel")); }).then(function(d){ if(d){ closeSheet(); toast("Recepție anulată"); renderHome(); } }).catch(quiet); };
+
+/* 2. Paleții */
+function pzLeft(i){ return i.received-i.palletized; }
+function screenPallets(){
+  _pz={kind:"palet",code:"",lot:"",q:{}}; _rc.items.forEach(function(i){ _pz.q[i.product_id]=pzLeft(i); });
+  scanTarget=function(code){ closeSheet(); pzScan(code); };
+  shell("Pune pe paleți", steps(2)+'<div class="op-hint" style="margin:-2px 0 10px">'+recSub()+'</div><div id="guide"></div><div id="pz"></div>',{back:"renderHome()",nav:"recv",g:"pallets"});
+  pzRender();
+}
+function pzRender(){
+  var h=el("pz"); if(!h) return; var left=_rc.items.filter(function(i){return pzLeft(i)>0;}), tot=left.reduce(function(a,i){return a+(_pz.q[i.product_id]||0);},0);
+  if(el("pz_lot")) _pz.lot=el("pz_lot").value;
+  var kn={palet:"paletul",colet:"coletul",ambalaje:"paletul"}[_pz.kind];
+  h.innerHTML=(left.length?'<div class="card" style="margin-top:0"><div class="sech" style="margin:0 0 6px">Ce pui pe '+kn+'<span>'+(_rc.pallets.length+1)+'</span></div>'
+      +left.map(function(i){ return '<div class="lv" id="pz_'+i.product_id+'"><div class="tm">'+esc(i.name)+'<span>au rămas '+pzLeft(i)+'</span></div><button aria-label="Nu pune" onclick="pzSet('+i.product_id+',0)">✕</button><button class="n" onclick="pzPad('+i.product_id+')">'+(_pz.q[i.product_id]||0)+'</button></div>'; }).join("")
+      +'<div class="seg" style="margin-top:14px">'+[["palet","Palet"],["colet","Colet"],["ambalaje","Ambalaje"]].map(function(k){ return '<button class="'+(_pz.kind===k[0]?"on":"")+'" onclick="pzKind(\''+k[0]+'\')">'+k[1]+'</button>'; }).join("")+'</div>'
+      +'<div class="lv" style="border:none;margin-top:6px"><div class="tm">'+(_pz.code?esc(_pz.code):"Cod generat automat")+'<span>'+(_pz.code?"cod scanat de pe etichetă":"are deja etichetă? scaneaz-o acum")+'</span></div>'+(_pz.code?'<button aria-label="Șterge codul" onclick="pzCode(\'\')">✕</button>':'<button aria-label="Scrie codul" onclick="typeCode()">'+ico("keys")+'</button><button aria-label="Scanează cu camera" onclick="openCam(pzScan)">'+ico("cam")+'</button>')+'</div>'
+      +'<label style="margin-top:6px">Lot (opțional)</label><input id="pz_lot" autocomplete="off" value="'+esc(_pz.lot)+'">'
+      +'<button class="big lime" '+(tot?'':'disabled ')+'onclick="pzCreate()">Creează '+kn+' · '+buc(tot)+'</button></div>'
+      :'<div class="card" style="margin-top:0"><b style="font-size:18px">Toată marfa e pe paleți</b><div class="op-hint">Mai rămâne să-i pui în locații. Abia atunci intră în stoc.</div></div>')
+    +(_rc.pallets.length?'<div class="sech">Paleți făcuți<span>'+_rc.pallets.length+'</span></div>'+_rc.pallets.map(function(p){ var dr=p.status==="draft";
+      return '<div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><b style="font-size:17px">'+esc(p.code)+'</b><div class="muted" style="font-size:13px">'+buc(p.total_qty)+(p.lot?' · lot '+esc(p.lot):'')+'</div></div><span class="pill '+(dr?"warn":"good")+'">'+(dr?"de pus în locație":"în "+esc(p.location_code||""))+'</span></div>'
+        +(dr?'<div class="row" style="margin-top:12px"><button class="lime" style="flex:1" onclick="putOpen('+p.id+')">Pune în locație</button><button class="ghost" onclick="prnSend('+p.id+',\''+esc(p.code).replace(/&#39;/g,"")+'\')">Etichetă</button><button class="ghost" onclick="pzUndo('+p.id+')">Desfă</button></div>':'')+'</div>'; }).join(""):'')
+    +(!_rc.pallets.length?'<button class="link" onclick="pzReopen()">Înapoi la numărat</button>':'');
+}
+window.pzSet=function(pid,v){ var i=_rc.items.filter(function(x){return x.product_id===pid;})[0]; if(v>pzLeft(i)){ v=pzLeft(i); toast("Au rămas doar "+v,true); } _pz.q[pid]=v; pzRender(); };
+window.pzPad=function(pid){ var i=_rc.items.filter(function(x){return x.product_id===pid;})[0]; numpad(i.name+" (au rămas "+pzLeft(i)+")",_pz.q[pid],function(v){ pzSet(pid,v); }); };
+window.pzKind=function(k){ _pz.kind=k; pzRender(); };
+window.pzCode=function(c){ _pz.code=c; pzRender(); };
+window.pzScan=function(code){ code=(code||"").trim(); if(!code) return;
+  var i=_rc.items.filter(function(x){return x.barcode===code||x.sku===code;})[0];
+  if(i){ if(pzLeft(i)>0){ feedback(true); pzPad(i.product_id); } else { feedback(false); toast(i.name+": e deja tot pe paleți",true); } return; }
+  if(_rc.pallets.some(function(p){return p.code===code&&p.status==="draft";})){ feedback(true); putOpen(_rc.pallets.filter(function(p){return p.code===code;})[0].id); return; }
+  if(!_rc.items.some(function(x){return pzLeft(x)>0;})){ feedback(false); toast("Cod necunoscut aici: "+code,true); return; }
+  resolveProduct(code).then(function(p){ if(!isExact(p,code)) p=null; if(p||LOCS.some(function(l){return String(l.code).toLowerCase()===code.toLowerCase();})){ feedback(false); toast(p?"Produsul nu e în recepția asta":"Ai scanat o locație, nu un palet",true); return; } feedback(true); pzCode(code); toast("Cod palet: "+code); }).catch(oops); };
+window.pzCreate=function(){
+  if(el("pz_lot")) _pz.lot=el("pz_lot").value.trim();
+  var its=_rc.items.filter(function(i){return pzLeft(i)>0&&_pz.q[i.product_id]>0;}).map(function(i){ return {product_id:i.product_id,quantity:_pz.q[i.product_id]}; }), gen=!_pz.code;
+  once(function(){ return api("POST",rurl("/pallets"),{kind:_pz.kind,code:_pz.code||null,lot:_pz.lot||null,items:its}); }).then(function(d){ if(!d) return; feedback(true); _rc=d;
+    toast(d.pallet.code+" creat"+(gen?" · eticheta e trimisă la imprimantă":"")); if(gen) api("POST","/api/print/jobs",{type:"pallet",ref_id:d.pallet.id,code:d.pallet.code,lot:d.pallet.lot}).catch(quiet);
+    screenPallets(); window.scrollTo(0,0); }).catch(function(){ api("GET",rurl()).then(function(d){ _rc=d; _rc.items.forEach(function(i){ _pz.q[i.product_id]=Math.min(_pz.q[i.product_id]||0,pzLeft(i)); }); pzRender(); }).catch(quiet); });
+};
+window.pzUndo=function(id){ once(function(){ return api("DELETE",rurl("/pallets/"+id)); }).then(function(d){ if(d){ _rc=d; toast("Palet desfăcut"); screenPallets(); } }).catch(quiet); };
+window.pzReopen=function(){ once(function(){ return api("POST",rurl("/reopen")); }).then(function(d){ if(d) recShow(d); }).catch(quiet); };
+
+/* 3. Locația */
+window.putOpen=function(id){
+  api("GET","/api/pallets/"+id).then(function(d){
+    if(d.pallet.status!=="draft"){ toast(d.pallet.code+" e deja în "+(d.pallet.location_code||"locație")); renderHome(); return; }
+    _pw={p:d.pallet,loc:null}; if(!LOCS.length) loadLocs();
+    scanTarget=function(code){ closeSheet(); pwScan(code); };
+    shell("Pune în locație", steps(3)+'<div class="card" style="margin-top:0"><div class="muted" style="font-size:13px">Du paletul</div><div class="big-num">'+esc(d.pallet.code)+'</div><div class="op-hint">'+(d.items||[]).map(function(i){ return esc(i.product_name)+' × '+i.quantity; }).join('<br>')+'</div></div>'
+      +'<div class="sech" style="margin-bottom:10px">Unde îl pui?</div>'+scanStrip("pw_scan","Scanează locația")+'<div id="pw"></div>',{back:"renderHome()",nav:"recv",g:"put"});
+    wireScan("pw_scan", pwScan); pwRender();
+  }).catch(oops);
+};
+function pwRender(){ var h=el("pw"); if(!h) return; h.innerHTML=(_pw.loc
+  ?'<div class="card cc center"><div class="muted">Locația</div><div class="big-num">'+esc(_pw.loc.code)+'</div><button class="big lime" onclick="pwOk()">Pune paletul aici</button></div>'
+  :'<label>sau alege din listă</label><select id="pw_sel" onchange="pwSel(this.value)">'+locOptions()+'</select>')
+  +'<div class="op-hint">Marfa intră în stoc când confirmi.</div>'; }
+window.pwSel=function(id){ _pw.loc=LOCS.filter(function(l){return String(l.id)===String(id);})[0]||null; pwRender(); };
+function pwScan(code){ code=(code||"").trim(); if(!code) return;
+  var l=LOCS.filter(function(x){return String(x.code).toLowerCase()===code.toLowerCase();})[0];
+  if(l){ feedback(true); _pw.loc=l; pwRender(); return; }
+  if(code===_pw.p.code){ feedback(true); toast("Da, acesta e paletul. Scanează locația."); return; }
+  feedback(false); toast("Nu e o locație: "+code,true); }
+window.pwOk=function(){ once(function(){ return api("POST","/api/pallets/"+_pw.p.id+"/putaway",{location_id:_pw.loc.id}); }).then(function(d){ if(!d) return; feedback(true);
+  if(d.reception_done){ window._gdone={t:"Bravo! Recepția "+(d.order_code||"")+" e gata, marfa e în stoc.",until:Date.now()+9000}; el("toast").style.display="none"; setTimeout(guide,9100); if(!gOn()) toast("Recepția "+(d.order_code||"")+" e gata. Marfa e în stoc."); } else toast(d.code+" e în "+d.location);
+  renderHome(); }).catch(quiet); };
+
+/* ========== PALETEL, GHIDUL ========== */
+/* Spune mereu un singur lucru: ce ai de făcut acum, și luminează butonul potrivit. */
+var HOW=[
+  {op:"_task",t:"Recepție din comanda clientului",s:["Pe „Task-uri” apasă comanda și apoi „Începe numărarea”.","Scanează un produs. Dacă nu e în gestiune, adaugă-l pe loc.","Alege baxarea: câte sunt într-o cutie mică și câte într-una mare.","Pune câte cutii ai și apasă „Adaugă”. Repetă la fiecare produs.","„Am terminat de numărat” îți arată ce lipsește sau e în plus.","Fă paleții, unul sau mai mulți. Fiecare primește etichetă.","Du fiecare palet la raft, scanează locația și confirmă. Abia acum intră în stoc."]},
+  {op:"lookup",t:"Aflu ce e un cod",s:["Scanează orice: palet, produs, cutie sau locație.","Vezi ce conține, cât e în stoc și unde.","De aici poți și printa eticheta."]},
+  {op:"orders",t:"Pregătesc o comandă",s:["Alege comanda din listă.","Scanează fiecare produs și ia cantitatea cerută.","Bifează „Pus în colet” la toate produsele.","Alege locația și apasă „Pregătită”."]},
+  {op:"depart",t:"Marfa pleacă din depozit",s:["Alege comanda pregătită.","Verifică produsele.","Apasă „Marfa a plecat”. Stocul scade acum."]},
+  {op:"receive",t:"Recepție simplă, un produs",s:["Scanează produsul.","Alege locația și scrie cantitatea.","Apasă „Confirmă recepția”. Intră direct în stoc."]},
+  {op:"pallet",t:"Recepție palet sau colet",s:["Alege palet, colet sau ambalaje.","Scanează produsele care intră pe el.","Alege locația, apoi lotul și avizul dacă le ai.","Apasă „Finalizează recepția”."]},
+  {op:"boxrecv",t:"Recepție pe cutii",s:["Scanează produsul.","Verifică baxarea și alege locația.","Scrie câte baxuri, cutii și bucăți în plus ai.","Apasă „Confirmă recepția”."]},
+  {op:"ship",t:"Expediere, un produs",s:["Scanează produsul.","Alege locația și cantitatea.","Confirmă expedierea. Stocul scade."]},
+  {op:"palletship",t:"Expediez un palet",s:["Scanează codul paletului.","Modifică cantitatea dacă nu pleacă tot.","Apasă „Expediază”."]},
+  {op:"boxship",t:"Expediez o cutie",s:["Scanează codul cutiei.","Verifică ce conține.","Apasă „Marfa a plecat”."]},
+  {op:"transfer",t:"Mut marfă în altă locație",s:["Scanează produsul.","Alege din ce locație și în care îl muți.","Scrie cantitatea și confirmă transferul."]},
+  {op:"stock",t:"Corectez stocul",s:["Scanează produsul și alege locația.","Scrie cantitatea reală, cea numărată.","Apasă „Actualizează stocul”."]},
+  {op:"inventory",t:"Fac inventar",s:["Alege locația și apasă „Începe inventarul”.","Scanează tot ce găsești acolo.","Apasă „Finalizează inventarul” și verifică diferențele."]},
+  {op:"spargere",t:"Împart un palet în două",s:["Scanează paletul sursă.","Alege ce produse muți și câte.","Scanează paletul destinație sau fă unul nou, apoi execută spargerea."]},
+  {op:"consum",t:"Consumabile",s:["Scanează consumabilul.","Scrie cât s-a folosit.","Apasă „Consumat”."]},
+  {op:"printlabel",t:"Printez o etichetă",s:["Scanează paletul, coletul sau produsul.","Apasă „Trimite la imprimantă”.","Calculatorul cu imprimanta trebuie să aibă deschisă pagina „Stație imprimare”."]}
+];
+function gOn(){ return localStorage.getItem("wms_ghid")!=="0"; }
+function gImg(p){ return '<img src="/assets/ghid-'+p+'.png" alt="" width="78">'; }
+function gNow(){
+  var s=window._scr||"", d=window._gdone;
+  if(d && d.until>Date.now() && s==="home") return {p:"gata",t:d.t};
+  if(s==="home"){
+    if(!el("h_tasks")||!el("h_tasks").querySelector(".hero")) return null;
+    if(!window._nb) return {p:"salut",t:"Nu ai nimic de făcut acum. Poți scana orice cod ca să afli ce e."};
+    var hi=localStorage.getItem("wms_ghid_salut")?"":"Salut, sunt Paletel și te ajut pas cu pas. ";
+    return {p:hi?"salut":"arata",t:hi+"Începe cu butonul verde. E cel mai urgent lucru.",sel:"#h_tasks .hero .lime"};
+  }
+  if(s==="menu") return {p:"salut",t:"Alege ce vrei să faci. Nu știi cum merge? Apasă pe mine."};
+  if(s==="recl") return el("rl")&&el("rl").querySelector(".task")?{p:"arata",t:"Alege recepția la care lucrezi.",sel:"#rl .task"}:null;
+  if(s==="intro") return el("oi")&&el("oi").querySelector(".lime")?{p:"arata",t:"Asta trebuie să vină. Când ai marfa în față, începe numărarea.",sel:"#oi .lime"}:null;
+  if(s==="count"&&_rc){
+    var c=_cc;
+    if(c&&c.unknown) return c.sel?{p:"arata",t:"Bun, clientul l-a anunțat. Adaugă-l în gestiune.",sel:"#rc_card .lime.big"}:{p:"arata",t:c.ann.length?"Produs nou. Alege-l din listă sau scrie-i numele.":"Produs nou. Scrie-i numele, apoi adaugă-l.",sel:c.ann.length?"#rc_card .chips":"#nu_name"};
+    if(c&&c.mode==="pack") return (c.ppi||c.ipm)?{p:"arata",t:c.ppi&&!c.ipm?"Vine și în cutii mari? Completează. Dacă nu, folosește baxarea.":"Verifică pe cutie, apoi folosește baxarea.",sel:"#rc_card .lime.big"}:{p:"arata",t:"Uită-te pe cutie: câte bucăți are una mică și câte una mare? Dacă nu e la cutie, alege „Fără cutii”.",sel:"#rc_card .pk"};
+    if(c) return {p:"arata",t:"Pune câte cutii ai sau scanează fiecare cutie. La final apasă „Adaugă”.",sel:"#rc_card .lime.big"};
+    var left=_rc.items.filter(function(i){return i.expected&&!i.received;}).length+(_rc.announced||[]).length, got=_rc.items.some(function(i){return i.received>0;});
+    if(!got) return {p:"arata",t:"Scanează codul de pe primul produs. Nu are cod? Apasă pe el în listă.",sel:".hs"};
+    if(left) return {p:"arata",t:(left===1?"Mai e un produs":"Mai sunt "+left+" produse")+" de numărat. Scanează următorul.",sel:".hs"};
+    return {p:"gata",t:"Ai trecut prin toate produsele. Dacă nu mai e nimic, apasă „Am terminat de numărat”.",sel:"#rc_done"};
+  }
+  if(s==="pallets"&&_rc){
+    if(_rc.items.some(function(i){return pzLeft(i)>0;})) return {p:"arata",t:_rc.pallets.length?"Ce a rămas merge pe încă un palet. Schimbă cantitățile dacă trebuie.":"Pune marfa pe palet. Nu încape tot? Scade cantitatea și faci apoi încă unul.",sel:"#pz .lime.big"};
+    return {p:"gata",t:"Paleții sunt făcuți. Lipește etichetele și du-i la raft.",sel:"#pz .lime"};
+  }
+  if(s==="put"&&_pw) return _pw.loc?{p:"arata",t:"Ești la "+_pw.loc.code+"? Lasă paletul și confirmă.",sel:"#pw .lime"}:{p:"arata",t:"Du paletul la raft și scanează eticheta locației.",sel:".hs"};
+  var h=HOW.filter(function(x){return x.op===s;})[0]; if(h) return {p:"salut",t:h.s[0],more:s};
+  return null;
+}
+function guide(){
+  var h=el("guide"); if(!h) return; var g=gOn()?gNow():null;
+  var html=g?'<div class="gd"><button class="gm" aria-label="Deschide ghidul" onclick="gHelp()">'+gImg(g.p)+'</button><div class="gb" aria-live="polite">'+esc(g.t)+(g.more?' <button class="gl" onclick="gHow(\''+g.more+'\')">Toți pașii</button>':'')+'</div></div>':'';
+  if(h._h!==html){ h._h=html; h.innerHTML=html; }
+  var t=g&&g.sel?document.querySelector(g.sel):null;
+  Array.prototype.forEach.call(document.querySelectorAll(".pulse"),function(e){ if(e!==t) e.classList.remove("pulse"); });
+  if(t&&!t.classList.contains("pulse")) t.classList.add("pulse");
+}
+new MutationObserver(function(){ clearTimeout(window._gt); window._gt=setTimeout(guide,30); }).observe(document.getElementById("app"),{childList:true,subtree:true});
+window.gHelp=function(){
+  sheet('<div class="row" style="align-items:center;margin-bottom:6px">'+gImg("salut")+'<div style="flex:1"><h2>Cu ce te ajut?</h2><div class="op-hint" style="margin:0">Sunt Paletel. Alege ce vrei să faci.</div></div></div>'
+    +'<button class="big ghost" style="margin-top:6px" onclick="gToggle()">'+(gOn()?"Ascunde indicațiile de pe ecran":"Arată-mi pașii pe ecran")+'</button>'
+    +'<div class="card" style="padding:4px 16px">'+HOW.map(function(h){ return '<button class="it" onclick="gHow(\''+h.op+'\')"><span class="tm"><b>'+esc(h.t)+'</b></span><span class="tq">›</span></button>'; }).join("")+'</div>'
+    +'<button class="link" onclick="closeSheet()">Închide</button>');
+};
+window.gHow=function(op){ var h=HOW.filter(function(x){return x.op===op;})[0];
+  sheet('<div class="row" style="align-items:center">'+gImg("arata")+'<h2 style="flex:1">'+esc(h.t)+'</h2></div><ol class="gs">'+h.s.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>'
+    +'<button class="big lime" onclick="closeSheet();'+(op==="_task"?"screenReceptions()":"startOp(\'"+op+"\')")+'">Hai să începem</button><button class="link" onclick="gHelp()">Alte întrebări</button>'); };
+window.gToggle=function(){ localStorage.setItem("wms_ghid",gOn()?"0":"1"); closeSheet(); guide(); toast(gOn()?"Te ghidez pas cu pas":"Mă găsești sus, în colț"); };
+
+window.startOp=function(op){ window._gop=op; if(op==="lookup") screenLookup(); else if(op==="receive") screenMove("receive"); else if(op==="ship") screenMove("ship"); else if(op==="transfer") screenTransfer(); else if(op==="orders") screenOrders(); else if(op==="depart") screenDepartList(); else if(op==="stock") screenStockSet(); else if(op==="pallet") screenPallet(); else if(op==="boxrecv") screenBoxReceive(); else if(op==="boxship") screenBoxShip(); else if(op==="consum") screenConsum(); else if(op==="palletship") screenPalletShip(); else if(op==="spargere") screenSplit(); else if(op==="printlabel") screenPrintLabel(); else if(op==="inventory") screenInventory(); };
 
 /* ---- Scanare & caută ---- */
 function screenLookup(){
@@ -405,9 +735,20 @@ function opLookup(code){
   var u=code.toUpperCase();
   if(/^CUT-/.test(u)){ lkBox(code, function(){ lkNotFound(code); }); return; }
   if(/^(PAL|COL|AMB)-/.test(u)){ lkPallet(code, function(){ lkNotFound(code); }); return; }
+  var loc=LOCS.filter(function(l){ return String(l.code).toUpperCase()===u; })[0];
+  if(loc){ feedback(true); lkLocation(loc); return; }
   resolveProduct(code).then(function(p){
-    if(p){ feedback(true); lkShowProduct(p); return; }
-    lkPallet(code, function(){ lkBox(code, function(){ lkNotFound(code); }); });
+    if(isExact(p,code)){ feedback(true); lkShowProduct(p); return; }
+    // doar potrivire parțială: o arătăm numai pentru text scris, nu pentru un cod de bare (ar fi alt produs)
+    lkPallet(code, function(){ lkBox(code, function(){ if(p && !/^\d{6,}$/.test(code)){ feedback(true); lkShowProduct(p); } else lkNotFound(code); }); });
+  }).catch(function(e){ toast(e.message,true); });
+}
+function isExact(p,code){ return !!p && (p.barcode===code||p.sku===code||p.bax_barcode===code); }
+function lkLocation(l){
+  Promise.all([api("GET","/api/inventory/stock"),api("GET","/api/pallets?location_id="+l.id)]).then(function(a){
+    var h=el("s_res"); if(!h) return; var st=(a[0].stock||[]).filter(function(x){return x.location_id===l.id;}), pa=a[1].pallets||[];
+    h.innerHTML='<div class="card"><div class="muted" style="font-size:13px">Locație</div><div class="big-num">'+esc(l.code)+'</div><div class="muted" style="font-size:13px">'+(pa.length?pa.map(function(p){return esc(p.code);}).join(", "):"niciun palet")+'</div>'
+      +'<table style="margin-top:10px"><thead><tr><th>Produs</th><th class="center">Cant.</th></tr></thead><tbody>'+(st.map(function(x){return '<tr><td>'+esc(x.product_name)+'</td><td class="center"><b>'+x.quantity+'</b></td></tr>';}).join("")||'<tr><td colspan=2 class="center muted">Goală</td></tr>')+'</tbody></table></div>';
   }).catch(function(e){ toast(e.message,true); });
 }
 function lkNotFound(code){ feedback(false); var h=el("s_res"); if(h) h.innerHTML='<div class="card center muted">Niciun rezultat pentru: '+esc(code)+'</div>'; }
@@ -443,9 +784,10 @@ function lkRenderPallet(p, items){
   var kind=(p.kind==="colet")?"📦 Colet":(p.kind==="ambalaje")?"🧴 Palet ambalaje":"🟫 Palet";
   host.innerHTML='<div class="card"><div class="muted" style="font-size:12px">'+kind+'</div>'
     +'<div style="font-size:18px;font-weight:800;margin:2px 0 6px">'+esc(p.code)+'</div>'
-    +'<div class="muted" style="font-size:13px">'+esc(p.client_name||"intern")+' · loc '+esc(p.location_code||"—")+(p.lot?(' · lot '+esc(p.lot)):'')+' · '+esc(p.status||"")+'</div>'
+    +'<div class="muted" style="font-size:13px">'+esc(p.client_name||"intern")+' · loc '+esc(p.location_code||"—")+(p.lot?(' · lot '+esc(p.lot)):'')+' · '+esc({stored:"în stoc",draft:"de pus în locație",shipped:"expediat"}[p.status]||p.status||"")+'</div>'
     +'<table style="margin-top:10px"><thead><tr><th>Produs</th><th class="center">Cant.</th></tr></thead><tbody>'+(rows||'<tr><td colspan=2 class="center muted">Gol</td></tr>')+'</tbody></table>'
-    +'<button class="sm" style="margin-top:10px" onclick="prnSend('+p.id+',\''+esc(p.code)+'\')">🖨️ Printează eticheta</button></div>';
+    +((p.status==="draft"&&p.reception_id)?'<button class="big lime" onclick="putOpen('+p.id+')">Pune paletul în locație</button>':'')
+    +'<button class="sm ghost" style="margin-top:10px" onclick="prnSend('+p.id+',\''+esc(p.code)+'\')">🖨️ Printează eticheta</button></div>';
 }
 function lkRenderBox(box){
   var host=el("s_res"); if(!host){ screenLookup(); host=el("s_res"); if(!host) return; }
@@ -547,7 +889,7 @@ function screenConsum(){
     +'<button class="cam" onclick="openCam(function(c){el(\'cons_scan\').value=c;consScan(c)})">📷 Scanează cu camera</button>'
     +'<div id="cons_prod"></div>'
     +'<div id="cons_form" style="display:none"><label>Cantitate consumată</label><input id="cons_q" type="number" inputmode="numeric" min="1" value="1"><button class="big" onclick="consSubmit()">➖ Consumat</button></div>'
-    +'<div style="font-size:13px;color:#889;margin:12px 0 4px">Consumabile cu stoc:</div><div id="cons_list" class="muted">Se încarcă…</div>', {back:"renderHome()"});
+    +'<div style="font-size:13px;color:#66666c;margin:12px 0 4px">Consumabile cu stoc:</div><div id="cons_list" class="muted">Se încarcă…</div>', {back:"renderHome()"});
   wireScan("cons_scan", consScan);
   consLoadList();
 }
@@ -753,7 +1095,7 @@ function pltRenderList(){
   h.innerHTML=_plt.lines.map(function(l,idx){
     var qty=(l.boxes||0)*(l.per_box||0);
     return '<div class="card" style="margin-bottom:6px">'
-      +'<div class="row" style="justify-content:space-between;align-items:center"><b style="flex:1">'+esc(l.name)+'</b><button onclick="pltDel('+idx+')" style="padding:3px 9px;background:#7f1d1d">✕</button></div>'
+      +'<div class="row" style="justify-content:space-between;align-items:center"><b style="flex:1">'+esc(l.name)+'</b><button onclick="pltDel('+idx+')" style="padding:3px 9px;background:#b42318">✕</button></div>'
       +'<div class="muted" style="font-size:11.5px">'+esc(l.code)+'</div>'
       +'<div class="row" style="align-items:center;gap:6px;margin-top:6px">'
       +'<span style="font-size:13px">Cutii</span><input type="number" inputmode="numeric" min="1" value="'+(l.boxes||1)+'" onchange="pltSet('+idx+',\'boxes\',this.value)" style="width:60px">'
@@ -820,13 +1162,13 @@ function pspFind(code){
 function pspRender(p, items){
   window._psp={ id:p.id, code:p.code, kind:p.kind, items:(items||[]) };
   var rows=(items||[]).map(function(it,idx){ var bx=(it.boxes&&it.per_box)?(' <span class="muted" style="font-size:11px">('+it.boxes+'×'+it.per_box+')</span>'):'';
-    return '<div style="border-top:1px solid #1b2540;padding:7px 0"><div class="row" style="justify-content:space-between;align-items:center"><span style="flex:1">'+esc(it.product_name)+bx+'</span>'
+    return '<div style="border-top:1px solid #e6e5de;padding:7px 0"><div class="row" style="justify-content:space-between;align-items:center"><span style="flex:1">'+esc(it.product_name)+bx+'</span>'
       +'<span class="muted" style="font-size:12px;margin-right:6px">din '+esc(it.quantity)+'</span>'
       +'<input id="pspq_'+idx+'" type="number" inputmode="numeric" min="0" max="'+it.quantity+'" value="'+it.quantity+'" style="width:70px"></div></div>'; }).join("");
   el("psp_res").innerHTML='<div class="card" style="margin-top:12px"><div style="font-size:19px;font-weight:800">'+esc(p.code)+'</div>'
     +'<div class="muted" style="font-size:12.5px;margin:4px 0 6px">'+pltKindName(p.kind)+' · '+esc(p.client_name||"intern")+' · loc '+esc(p.location_code||"—")+(p.colete?(" · "+esc(p.colete)+" colete"):"")+(p.lot?(" · lot "+esc(p.lot)):"")+(p.aviz?(" · aviz "+esc(p.aviz)):"")+'</div>'
     +(rows||'<div class="muted">Fără produse</div>')
-    +(p.status==="shipped"?'<div class="card center muted" style="margin-top:10px">Deja expediat</div>':'<div class="op-hint" style="margin-top:6px">Poți trimite tot sau doar o parte (modifică cantitatea).</div><button class="big" style="margin-top:8px;background:#7f1d1d" onclick="pspShip()">📤 Expediază</button>')
+    +(p.status==="shipped"?'<div class="card center muted" style="margin-top:10px">Deja expediat</div>':'<div class="op-hint" style="margin-top:6px">Poți trimite tot sau doar o parte (modifică cantitatea).</div><button class="big" style="margin-top:8px;background:#b42318" onclick="pspShip()">📤 Expediază</button>')
     +'</div>';
 }
 window.pspShip=function(){
@@ -853,7 +1195,7 @@ function prnStationStatus(){
   var host=el("prn_station"); if(!host) return;
   api("GET","/api/print/status").then(function(s){
     var online=!!s.online;
-    var dot=online?'<span style="color:#22c55e">● Stație online</span>':'<span style="color:#f0c651">● Stație offline</span>';
+    var dot=online?'<span style="color:#1c7c3c">● Stație online</span>':'<span style="color:#8a5a00">● Stație offline</span>';
     var info=online
       ? (s.station?('«'+esc(s.station)+'»'):'')+(s.pending?(' · '+esc(s.pending)+' în coadă'):'')
       : 'Deschide pagina „Stație imprimare" pe calculatorul cu imprimanta.';
@@ -1108,7 +1450,7 @@ function invRender(){
   var rows=ids.map(function(pid){
     var c=inv.counted[pid]; var sysQ=(inv.sys[pid]&&inv.sys[pid].qty)||0; var d=c.qty-sysQ;
     if(d!==0) diffs++;
-    var badge = d===0 ? '<span class="pill good">OK</span>' : (d>0?'<span class="pill" style="background:#14352a;color:#4ade80">+'+d+'</span>':'<span class="pill bad">'+d+'</span>');
+    var badge = d===0 ? '<span class="pill good">OK</span>' : (d>0?'<span class="pill" style="background:#e3f4e6;color:#1c7c3c">+'+d+'</span>':'<span class="pill bad">'+d+'</span>');
     return '<div class="card" style="margin-bottom:8px"><div style="font-weight:800">'+esc(c.name)+'</div>'
       +'<div class="muted" style="font-size:12px;margin-bottom:6px">'+esc(c.sku||"")+'</div>'
       +'<div class="row" style="align-items:center;gap:10px">'
@@ -1138,7 +1480,7 @@ window.invFinish=function(){
 };
 
 /* ---- Comenzi de pregătit (picking scanat) ---- */
-function ordStatus(s){ if(s==="completed")return '<span class="pill good">expediată</span>'; if(s==="cancelled")return '<span class="pill bad">anulată</span>'; if(s==="prepared")return '<span class="pill" style="background:#14532d;color:#bbf7d0">pregătită 🚚</span>'; return '<span class="pill" style="background:#3a3f1a;color:#f0c651">de pregătit</span>'; }
+function ordStatus(s){ if(s==="completed")return '<span class="pill good">expediată</span>'; if(s==="cancelled")return '<span class="pill bad">anulată</span>'; if(s==="prepared")return '<span class="pill" style="background:#e3f4e6;color:#1c7c3c">pregătită 🚚</span>'; return '<span class="pill" style="background:#fdf0cf;color:#8a5a00">de pregătit</span>'; }
 function screenOrders(){
   scanTarget=null;
   shell("Comenzi de pregătit",'<div id="ord_list" class="muted center" style="padding:20px">Se încarcă…</div>',{back:"renderHome()"});
@@ -1151,15 +1493,15 @@ function screenOrders(){
       var busy = o.lock_active && !mine;
       var prepared = o.status==="prepared";
       var badge = busy
-        ? '<span style="background:#7f1d1d;color:#fecaca;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap">🔒 '+esc(o.locked_name||"în procesare")+'</span>'
-        : (mine ? '<span style="background:#14532d;color:#bbf7d0;border-radius:6px;padding:2px 8px;font-size:12px">tu procesezi</span>' : ordStatus(o.status));
+        ? '<span style="background:#fde4e1;color:#b42318;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap">🔒 '+esc(o.locked_name||"în procesare")+'</span>'
+        : (mine ? '<span style="background:#e3f4e6;color:#1c7c3c;border-radius:6px;padding:2px 8px;font-size:12px">tu procesezi</span>' : ordStatus(o.status));
       var act = prepared ? ('screenDepart('+o.id+')') : ('screenPick('+o.id+')');
       return '<div class="card" onclick="'+act+'" style="margin-bottom:10px;cursor:pointer'+(busy?';opacity:.6':'')+'">'
         +'<div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(o.code)+'</b>'+badge+'</div>'
         +'<div class="muted" style="font-size:13px;margin-top:4px">'+who+'</div>'
-        +'<div class="muted" style="font-size:12.5px;margin-top:2px">'+esc(o.line_count)+' produse · '+esc(o.total_qty)+' buc.'+(prepared?' · <b style="color:#bbf7d0">apasă pentru «Marfa a plecat»</b>':'')+'</div></div>';
+        +'<div class="muted" style="font-size:12.5px;margin-top:2px">'+esc(o.line_count)+' produse · '+esc(o.total_qty)+' buc.'+(prepared?' · <b style="color:#1c7c3c">apasă pentru «Marfa a plecat»</b>':'')+'</div></div>';
     }).join("");
-  }).catch(function(e){ el("ord_list").innerHTML='<div class="card center" style="color:#f88">'+esc(e.message)+'</div>'; });
+  }).catch(function(e){ el("ord_list").innerHTML='<div class="card center" style="color:#b42318">'+esc(e.message)+'</div>'; });
 }
 var _pick=null, _pickHb=null;
 function pickStopHb(){ if(_pickHb){ clearInterval(_pickHb); _pickHb=null; } }
@@ -1207,9 +1549,9 @@ window.pkLoadServices=function(id){
   Promise.all([ api("GET","/api/orders/"+id+"/services"), api("GET","/api/services") ]).then(function(r){
     var list=r[0].services||[], total=r[0].total||0, cat=r[1].services||[];
     var rows=list.map(function(s){
-      return '<div class="row" style="justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid #1b2540">'
+      return '<div class="row" style="justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid #e6e5de">'
         +'<span>'+esc(s.name)+' × '+(Number(s.quantity)||0)+'</span>'
-        +'<span>'+((Number(s.price)||0)*(Number(s.quantity)||0)).toFixed(2)+' <button style="padding:2px 8px;margin-left:6px;background:#7f1d1d" onclick="pkRemoveService('+id+','+s.id+')">✕</button></span></div>';
+        +'<span>'+((Number(s.price)||0)*(Number(s.quantity)||0)).toFixed(2)+' <button style="padding:2px 8px;margin-left:6px;background:#b42318" onclick="pkRemoveService('+id+','+s.id+')">✕</button></span></div>';
     }).join("");
     var opts=cat.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+' ('+(Number(c.price)||0).toFixed(2)+' lei)</option>'; }).join("");
     el("pk_services").innerHTML='<div class="card"><b>Servicii'+(total?(' · '+total.toFixed(2)+' lei'):'')+'</b>'
@@ -1233,21 +1575,21 @@ function pickRender(){
   var rows=_pick.lines.map(function(l,idx){
     var ok=l.done>=l.need; if(!ok) allScanned=false;
     if(!ok || !l.packed) allPacked=false;
-    var bar = l.packed ? "#22c55e" : (ok ? "#3b82f6" : "#f0c651");
+    var bar = l.packed ? "#1c7c3c" : (ok ? "#141414" : "#8a5a00");
     var check = ok ? ('<label class="row" style="gap:8px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" '+(l.packed?"checked":"")+' onchange="pkTogglePacked('+idx+')" style="width:22px;height:22px"> Pus în colet</label>') : '';
     var rest = l.need - l.done;
     var qtyCtl = (!ok && l.need>1) ? (
         '<div class="row" style="gap:6px;margin-top:10px;align-items:center">'
-        +'<button onclick="pkDec('+idx+')" style="width:46px;padding:10px 0;background:#334155">−</button>'
+        +'<button onclick="pkDec('+idx+')" style="width:46px;padding:10px 0;background:#66666c">−</button>'
         +'<input id="pkq_'+idx+'" type="number" inputmode="numeric" min="1" max="'+rest+'" value="'+rest+'" style="width:72px;text-align:center">'
         +'<button onclick="pkAddQty('+idx+')" style="flex:1">Adaugă</button>'
-        +'<button onclick="pkAll('+idx+')" style="flex:1;background:#1d4ed8">Toate ('+rest+')</button>'
+        +'<button onclick="pkAll('+idx+')" style="flex:1;background:#141414">Toate ('+rest+')</button>'
         +'</div>'
       ) : '';
     return '<div class="card" style="margin-bottom:8px;border-left:4px solid '+bar+'">'
       +'<div class="row" style="justify-content:space-between;align-items:center">'
       +'<div><b>'+esc(l.name)+'</b><div class="muted" style="font-size:12px">'+esc(l.sku||"")+'</div></div>'
-      +'<div style="text-align:right"><b style="font-size:20px;color:'+(ok?"#22c55e":"#eef2fb")+'">'+l.done+'</b><span class="muted"> / '+l.need+' '+esc(l.unit||"")+'</span></div>'
+      +'<div style="text-align:right"><b style="font-size:20px;color:'+(ok?"#1c7c3c":"#141414")+'">'+l.done+'</b><span class="muted"> / '+l.need+' '+esc(l.unit||"")+'</span></div>'
       +'</div>'+qtyCtl+check+'</div>';
   }).join("");
   el("pk_lines").innerHTML=rows;
@@ -1258,7 +1600,7 @@ function pickRender(){
       +'<div class="muted" style="font-size:12px;margin:6px 0">Stocul se rezervă acum. Va scădea când marfa pleacă din depozit («Marfa a plecat»).</div>'
       +'<button class="big" onclick="completePick()">Pregătită (rezervă stocul)</button>';
   } else if(allScanned && !allPacked){
-    host.innerHTML='<div class="card center" style="background:rgba(240,198,81,.14);color:#f0c651"><b>Bifează „Pus în colet" la toate produsele ca să poți expedia</b></div>';
+    host.innerHTML='<div class="card center" style="background:#fdf0cf;color:#8a5a00"><b>Bifează „Pus în colet" la toate produsele ca să poți expedia</b></div>';
   } else { host.innerHTML=''; }
 }
 window.pkTogglePacked=function(idx){ if(_pick&&_pick.lines[idx]){ _pick.lines[idx].packed=!_pick.lines[idx].packed; if(_pick.lines[idx].packed) feedback(true); pickRender(); } };
@@ -1313,12 +1655,12 @@ window.screenDepartList=function(){
     el("dep_list").innerHTML=list.map(function(o){
       var who = o.source==="portal" ? (esc(o.client_name||"client")+(o.recipient_name?(' → '+esc(o.recipient_name)):'')) : esc(o.partner_name||"—");
       return '<div class="card" style="margin-bottom:10px">'
-        +'<div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(o.code)+'</b><span class="pill" style="background:#14532d;color:#bbf7d0">pregătită</span></div>'
+        +'<div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(o.code)+'</b><span class="pill" style="background:#e3f4e6;color:#1c7c3c">pregătită</span></div>'
         +'<div class="muted" style="font-size:13px;margin-top:4px">'+who+'</div>'
         +'<div class="muted" style="font-size:12.5px;margin-top:2px">'+esc(o.line_count)+' produse · '+esc(o.total_qty)+' buc.</div>'
         +'<button class="big" style="margin-top:10px" onclick="departFromList('+o.id+')">🚚 Marfa a plecat (scade stocul)</button></div>';
     }).join("");
-  }).catch(function(e){ el("dep_list").innerHTML='<div class="card center" style="color:#f88">'+esc(e.message)+'</div>'; });
+  }).catch(function(e){ el("dep_list").innerHTML='<div class="card center" style="color:#b42318">'+esc(e.message)+'</div>'; });
 };
 window.departFromList=function(id){
   api("POST","/api/orders/"+id+"/depart",{}).then(function(){
@@ -1392,10 +1734,13 @@ function wireScan(id, fn){
     if(inField) return; // câmpul focusat are propriul wireScan
     var now=Date.now(); if(now-last>120) buf=""; last=now;
     if(timer) clearTimeout(timer);
-    if(e.key==="Enter"){ flush(); return; }
+    if(e.key==="Enter"){ if(buf){ e.preventDefault(); flush(); } return; }
     if(e.key && e.key.length===1){ buf+=e.key; timer=setTimeout(flush,110); }
   },true);
 })();
+
+// după apăsarea unui buton scoatem focusul, ca Enter-ul de la scaner să nu-l apese din nou
+document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(b) b.blur(); });
 
 /* ====== Cameră (ZXing încărcat de pe server) ====== */
 var _zx=null, _stream=null, _camCb=null;

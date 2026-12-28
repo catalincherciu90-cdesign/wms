@@ -1,4 +1,5 @@
 // Portal client — fiecare endpoint returnează DOAR datele clientului autentificat.
+import { activeForOrder } from './receptions.js';
 import { json, csv, error, readJson } from '../lib/http.js';
 
 export async function me(request, env, ctx, user) {
@@ -68,7 +69,7 @@ export async function pallets(request, env, ctx, user) {
     SELECT pa.id, pa.code, pa.status, pa.kind, pa.colete, pa.lot, pa.aviz,
            pa.received_at, pa.created_at, l.code AS location_code
     FROM pallets pa LEFT JOIN locations l ON l.id = pa.location_id
-    WHERE pa.client_id = ?${all ? '' : " AND pa.status <> 'shipped'"}
+    WHERE pa.client_id = ? AND NOT (pa.status = 'draft' AND pa.reception_id IS NOT NULL)${all ? '' : " AND pa.status <> 'shipped'"}
     ORDER BY COALESCE(pa.received_at, pa.created_at) DESC, pa.id DESC`).bind(user.client_id).all();
 
   const { results: items } = await env.DB.prepare(`
@@ -252,6 +253,7 @@ export async function supplyCancel(request, env, ctx, user, params) {
   if (!order) return error('Comandă inexistentă', 404);
   if (order.status === 'completed') return error('Comanda a fost deja recepționată', 400);
   if (order.status === 'cancelled') return error('Comanda e deja anulată', 400);
+  if (await activeForOrder(env, id)) return error('Marfa este în curs de recepție la depozit și nu mai poate fi anulată', 409);
   await env.DB.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").bind(id).run();
   return json({ ok: true, status: 'cancelled' });
 }
