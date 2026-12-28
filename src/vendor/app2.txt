@@ -481,7 +481,7 @@ function renderMenu(){
     +tile("lookup","lookup","Caută","orice cod")+tile("transfer","transfer","Transfer","altă locație")+tile("stock","stock","Corectează","stocul")+tile("inventory","count","Inventar","numeri raftul")+tile("spargere","split","Împarte","un palet")+tile("printlabel","print","Etichete","printezi")+'</div>'
     +'<button class="big ghost" style="margin-top:24px" onclick="logout()">Ieșire din cont</button>',{nav:"menu"});
 }
-function tile(op,ic,label,sub){ return '<button class="tile" onclick="'+(op==="_task"?"screenReceptions()":"startOp(\''+op+'\')")+'"><span class="ic">'+cic(ic)+'</span>'+label+'<small>'+sub+'</small></button>'; }
+function tile(op,ic,label,sub){ return '<button class="tile" onclick="'+(op==="_task"?"screenReceptions()":"startOp(\'"+op+"\')")+'"><span class="ic">'+cic(ic)+'</span>'+label+'<small>'+sub+'</small></button>'; }
 
 /* ---- Recepția: 1 numără → 2 paleți → 3 locație ---- */
 var _rc=null, _cc=null, _pz=null, _pw=null, _rq=Promise.resolve(), _busy=false;
@@ -1939,7 +1939,12 @@ function wireScan(id, fn){
     if(timer) clearTimeout(timer);
     timer=setTimeout(fire, 140);
   });
-  setTimeout(function(){ inp.focus(); }, 120);
+  // Câmpul se selectează imediat: dacă s-ar selecta mai târziu, un cod scanat chiar atunci s-ar rupe în două.
+  inp.focus();
+  (function again(){ setTimeout(function(){
+    if(!inp.isConnected || document.activeElement!==document.body) return;
+    if(Date.now()-(window._kt||0)<150) again(); else inp.focus(); // o scanare e în curs: o lăsăm să se termine
+  },120); })();
 }
 
 /* ====== Scanner laser Zebra (DataWedge) — captură globală, FĂRĂ Enter ====== */
@@ -1952,7 +1957,7 @@ function wireScan(id, fn){
     var a=document.activeElement;
     var inField=a && (a.tagName==="INPUT"||a.tagName==="SELECT"||a.tagName==="TEXTAREA");
     if(inField) return; // câmpul focusat are propriul wireScan
-    var now=Date.now(); if(now-last>120) buf=""; last=now;
+    var now=Date.now(); if(now-last>120) buf=""; last=window._kt=now;
     if(timer) clearTimeout(timer);
     if(e.key==="Enter"){ if(buf){ e.preventDefault(); flush(); } return; }
     if(e.key && e.key.length===1){ buf+=e.key; timer=setTimeout(flush,110); }
