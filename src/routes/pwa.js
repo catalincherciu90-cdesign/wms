@@ -62,53 +62,38 @@ function qrSvg(data) {
   return qr.createSvgTag({ cellSize: 7, margin: 2, scalable: true });
 }
 
-// Pagină publică de instalare: QR de scanat cu Zebra pentru a descărca/deschide aplicația.
-export function installPage(env, url) {
-  const appUrl = url.origin;
-  // Link direct către APK-ul generat automat de GitHub Actions (repo public). Se poate suprascrie cu env APK_URL.
-  const apkUrl = env.APK_URL || 'https://github.com/catalincherciu90-cdesign/wms/releases/download/apk-latest/wsd-wms.apk';
-  const target = apkUrl || appUrl;           // QR-ul principal
-  const hasApk = !!apkUrl;
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Adresele scurte /apk și /apk-vechi trimit la ultimul fișier construit de GitHub Actions (repo public).
+const APK_NOU = 'https://github.com/catalincherciu90-cdesign/wms/releases/download/apk-task-latest/wms-task.apk';
+const APK_VECHI = 'https://github.com/catalincherciu90-cdesign/wms/releases/download/apk-latest/wsd-wms.apk';
+export function apk(env, nou) {
+  return new Response(null, { status: 302, headers: { Location: nou ? APK_NOU : (env.APK_URL || APK_VECHI), 'Cache-Control': 'no-store' } });
+}
 
+// Pagină publică de instalare: QR de scanat cu Zebra. Aceeași descărcare e și în admin, la „Aplicația de mobil”.
+export function installPage(env, url) {
+  const link = url.origin + '/apk';
   const html = `<!doctype html><html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Instalează aplicația — WSD Logistics WMS</title>
+<title>Instalează aplicația WMS</title>
 <style>
-  :root{--brand:#2f6df6;--brand2:#1e51d6;--text:#1a2233;--muted:#6b7688;--border:#e3e8f0;--bg:#f4f6fb}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-  .card{background:#fff;border:1px solid var(--border);border-radius:20px;box-shadow:0 10px 40px -12px rgba(20,30,60,.25);max-width:460px;width:100%;padding:32px;text-align:center}
-  img.logo{height:46px;margin-bottom:6px}
-  h1{font-size:22px;margin:10px 0 4px}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
-  .qr{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px;width:260px;height:260px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center}
-  .qr svg{width:100%;height:100%}
-  .badge{display:inline-block;background:rgba(47,109,246,.1);color:var(--brand);font-weight:700;font-size:12px;padding:5px 12px;border-radius:999px;margin-bottom:8px}
-  .urlbox{font-size:12.5px;color:var(--muted);word-break:break-all;background:var(--bg);border-radius:10px;padding:8px 12px;margin:10px 0 18px}
-  .btn{display:block;background:var(--brand);color:#fff;text-decoration:none;font-weight:700;padding:13px;border-radius:12px;margin-top:8px}
-  .btn.ghost{background:#fff;color:var(--text);border:1px solid var(--border)}
-  ol{text-align:left;font-size:13.5px;color:var(--muted);line-height:1.7;margin:18px 0 0;padding-left:20px}
-  ol b{color:var(--text)}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#dfe2f2;color:#201f48;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{background:#eef0fa;border-radius:28px;box-shadow:8px 12px 30px rgba(90,96,165,.3),-6px -6px 18px rgba(255,255,255,.9);max-width:440px;width:100%;padding:28px 24px;text-align:center}
+  .ic{width:84px;height:84px;border-radius:22px;display:block;margin:0 auto 10px}
+  h1{font-size:24px;margin:0 0 4px} p{color:#54557e;font-size:15px;line-height:1.45;margin:0 0 18px}
+  .qr{background:#fff;border-radius:20px;padding:14px;width:240px;height:240px;margin:0 auto 18px} .qr svg{width:100%;height:100%;display:block}
+  .btn{display:block;background:linear-gradient(165deg,#6869e6,#4742c0);color:#fff;text-decoration:none;font-weight:700;font-size:17px;padding:15px;border-radius:18px;margin-top:10px}
+  .btn.g{background:#fff;color:#201f48}
+  ol{text-align:left;font-size:15px;line-height:1.5;margin:20px 0 0;padding-left:22px} li{margin-bottom:6px}
+  .v{display:inline-block;margin-top:14px;color:#54557e;font-size:14px;padding:8px}
 </style></head>
-<body>
-  <div class="card">
-    <img class="logo" src="/assets/logo.png" alt="WSD Logistics">
-    <div class="badge">${hasApk ? 'Descarcă aplicația' : 'Deschide aplicația'}</div>
-    <h1>Instalează WMS pe Zebra</h1>
-    <p class="sub">Scanează codul QR cu terminalul Zebra${hasApk ? ' pentru a descărca aplicația (APK)' : ''}.</p>
-    <div class="qr">${qrSvg(target)}</div>
-    <div class="urlbox">${esc(target)}</div>
-    ${hasApk
-      ? `<a class="btn" href="${esc(apkUrl)}">⬇ Descarcă APK</a><a class="btn ghost" href="${esc(appUrl)}">Deschide în browser</a>`
-      : `<a class="btn" href="${esc(appUrl)}">Deschide aplicația</a>`}
-    <ol>
-      ${hasApk
-        ? '<li>Scanează QR-ul cu Zebra → se descarcă <b>APK-ul</b>.</li><li>Deschide fișierul și apasă <b>Instalează</b> (permite „surse necunoscute").</li><li>Deschide aplicația și autentifică-te.</li>'
-        : '<li>Scanează QR-ul cu Zebra → se deschide aplicația.</li><li>Din meniul Chrome apasă <b>„Instalează aplicația" / „Adaugă pe ecranul principal"</b>.</li><li>Deschide aplicația de pe ecranul principal și autentifică-te.</li>'}
-    </ol>
-  </div>
-</body></html>`;
-
+<body><div class="card">
+  <img class="ic" src="/assets/wms-task-192.png" alt="">
+  <h1>WMS Task-uri</h1><p>Aplicația de depozit pentru Zebra și telefoane Android</p>
+  <div class="qr">${qrSvg(link)}</div>
+  <a class="btn" href="/apk">Descarcă aplicația</a><a class="btn g" href="/app">Deschide în browser</a>
+  <ol><li>Scanează codul cu Zebra sau apasă „Descarcă aplicația”.</li><li>Deschide fișierul și apasă <b>Instalează</b>. Dacă Android întreabă, permite instalarea din această sursă.</li><li>Deschide aplicația și intră cu contul.</li></ol>
+  <a class="v" href="/apk-vechi">Descarcă aplicația veche</a>
+</div></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...corsHeaders } });
 }
