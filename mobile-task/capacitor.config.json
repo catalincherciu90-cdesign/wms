@@ -1,0 +1,11 @@
+{
+  "appId": "ro.wsd.wms.task",
+  "appName": "WMS Task-uri",
+  "webDir": "www",
+  "backgroundColor": "#26264f",
+  "server": {
+    "url": "https://wms.catalincherciu90.workers.dev/app",
+    "androidScheme": "https",
+    "errorPath": "fara-net.html"
+  }
+}

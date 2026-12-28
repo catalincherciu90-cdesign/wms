@@ -1,0 +1,74 @@
+name: Build Android APK (WMS Task-uri)
+
+# APK-ul aplicației noi de mobil (/app). E doar o „ramă": deschide mereu versiunea de pe live,
+# deci se reconstruiește doar când se schimbă ceva în mobile-task/.
+# Pe alte ramuri decât main doar se verifică; în Release ajunge numai de pe main.
+
+on:
+  push:
+    paths:
+      - 'mobile-task/**'
+      - '.github/workflows/build-apk-task.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Proiect Android
+        working-directory: mobile-task
+        run: |
+          npm install
+          npx cap add android
+          RES=android/app/src/main/res
+          cp -r icon/mipmap-* "$RES/"
+          sed -i 's/#[0-9A-Fa-f]\{6\}/#5A56DB/' "$RES/values/ic_launcher_background.xml"
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+
+      - name: Compilează
+        working-directory: mobile-task/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verifică APK-ul
+        run: |
+          mkdir -p out
+          cp mobile-task/android/app/build/outputs/apk/debug/app-debug.apk out/wms-task.apk
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
+          "$AAPT" dump badging out/wms-task.apk | grep -E "^package|application-label:|permission.CAMERA|sdkVersion|targetSdk"
+          "$AAPT" dump badging out/wms-task.apk | grep -q "name='ro.wsd.wms.task'"
+          unzip -p out/wms-task.apk assets/capacitor.config.json | grep -q 'workers.dev/app'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wms-task-apk
+          path: out/wms-task.apk
+
+      - name: Publică în Release (apk-task-latest)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-task-latest
+          name: WMS Task-uri — APK (aplicația nouă)
+          body: Aplicația nouă de mobil, cu Paletel. Se instalează lângă cea veche și deschide mereu versiunea de pe live.
+          files: out/wms-task.apk
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
