@@ -59,24 +59,23 @@
   #cam{position:fixed;inset:0;background:#000;z-index:90;display:none;flex-direction:column}
   #cam video{flex:1;width:100%;min-height:0;object-fit:cover}
   #cam .bar{padding:14px;background:#000;text-align:center;height:auto;border-radius:0;margin:0;overflow:visible}
-  .lg{background:var(--dark);margin:-24px -16px 0;padding:26px 16px 0;text-align:center;color:#fff} .lg img{width:112px;display:block;margin:0 auto 6px} .lg b{font-size:25px;letter-spacing:-.01em} .lg div{color:#c9cbf0;font-size:15px;padding-bottom:6px}
+  .lg{background:var(--dark);margin:-24px -16px 0;padding:26px 16px 0;text-align:center;color:#fff} .lg img{width:172px;display:block;margin:-22px auto 2px} .lg img.fx{width:112px;margin:0 auto 6px} .lg b{font-size:25px;letter-spacing:-.01em} .lg div{color:#c9cbf0;font-size:15px;padding-bottom:6px}
   .login-wrap{max-width:360px;margin:0 auto}
   .op-hint{font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.4}
   /* Paletel */
   .gd{display:flex;align-items:center;gap:8px;margin:0 0 12px} .hs+#guide .gd{margin:14px 0 0}
-  .gd .gm{background:none;padding:0;flex:0 0 auto;line-height:0} .gd img{animation:hop 2.6s ease-in-out infinite;transform-origin:50% 100%}
+  .gd .gm{background:none;padding:0;flex:0 0 auto;line-height:0} .gd img{display:block;width:108px;margin:-5px -4px -2px -9px} .gd img.fx{width:74px;margin:0}
   .gb{position:relative;flex:1;background:#fff;border-radius:18px;padding:11px 14px;font-size:14.5px;line-height:1.35;font-weight:600;box-shadow:3px 5px 12px rgba(108,114,178,.28)}
   .gb:before{content:"";position:absolute;left:-5px;top:50%;width:12px;height:12px;margin-top:-6px;background:inherit;transform:rotate(45deg);border-radius:2px}
   .gb .gl{background:none;color:var(--acc);padding:4px 0;font-size:14px;text-decoration:underline}
   .gp{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--acc);margin-bottom:2px} .gp .gl{font-size:12.5px;padding:2px 0}
-  #guide.st{background:linear-gradient(var(--bg) 88%,rgba(223,226,242,0));margin:-24px -16px 0;padding:19px 16px 1px} #guide.st .gd img{width:52px} #guide.st .gb{padding:8px 13px}
+  #guide.st{background:linear-gradient(var(--bg) 88%,rgba(223,226,242,0));margin:-24px -16px 0;padding:19px 16px 1px} #guide.st .gd img{width:88px;margin:-15px -4px -3px -9px} #guide.st .gd img.fx{width:52px;margin:0} #guide.st .gb{padding:8px 13px}
   .rt+main #guide.st{margin:0 -16px;padding-top:4px;position:static}
   @media (min-height:520px){#guide.st{position:sticky;top:60px;z-index:4}}
   .gs{margin:12px 0 0;padding:0 0 0 26px;font-size:16px;line-height:1.4} .gs li{margin-bottom:10px;padding-left:4px} .gs li::marker{font-weight:800;color:var(--acc)}
   .pulse{animation:ring 1.6s ease-out infinite}
-  @keyframes hop{0%,70%,100%{transform:none}80%{transform:translateY(-4px) rotate(-3deg)}90%{transform:rotate(2deg)}}
   @keyframes ring{0%{box-shadow:0 0 0 0 rgba(84,80,214,.75)}70%,100%{box-shadow:0 0 0 12px rgba(84,80,214,0)}}
-  @media (prefers-reduced-motion:reduce){.gd img{animation:none}.pulse{animation:none;box-shadow:0 0 0 4px rgba(84,80,214,.6)}}
+  @media (prefers-reduced-motion:reduce){.pulse{animation:none;box-shadow:0 0 0 4px rgba(84,80,214,.6)}}
   /* bara de jos: linie cu adâncitură, butonul de scanat stă în ea */
   #nav{position:fixed;left:0;right:0;bottom:0;z-index:40;height:76px;display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;padding:0 4px 5px}
   #nav .nbg{position:absolute;left:0;right:0;bottom:0;height:76px;display:flex;pointer-events:none;filter:drop-shadow(0 -3px 8px rgba(108,114,178,.22))} #nav .nbg i{flex:1;background:#eceefa;border-top:1.5px solid #fff} #nav .nbg svg{width:140px;height:76px;flex:0 0 140px;margin:0 -1px;display:block}
@@ -94,7 +93,7 @@
   /* primul ecran: zona închisă cu val */
   .dz{background:linear-gradient(180deg,#2a2a57,#24244b 45%,#151528);color:#fff;margin:-12px -16px 0;padding:8px 16px 0}
   .dz .hs{background:#1a1a35;border-color:#5a5c9e;box-shadow:inset 3px 4px 9px rgba(0,0,0,.5),inset -1px -1px 0 rgba(150,154,255,.3);color:#cdd0f5} .dz .hs input{color:#fff} .dz .hs ::placeholder{color:#b6b9e2} .dz .hs button{background:#33336a;color:#fff;box-shadow:none} .dz .hs:focus-within{border-color:#8f92ff}
-  .dz .gb{background:#3a3a78;color:#fff;box-shadow:none;font-size:14px;padding:9px 13px} .dz .gd img{width:56px} .dz .card{color:var(--ink);box-shadow:none}
+  .dz .gb{background:#3a3a78;color:#fff;box-shadow:none;font-size:14px;padding:9px 13px} .dz .gd img{width:92px;margin:-12px -4px -3px -9px} .dz .gd img.fx{width:56px;margin:0} .gimg{display:block;width:112px;margin:-16px -6px -4px -8px;flex:0 0 auto} .gimg.fx{width:78px;margin:0} .dz .card{color:var(--ink);box-shadow:none}
   .wave{display:block;width:calc(100% + 32px);margin:-1px -16px 0;height:64px}
   .hrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:16px 16px 22px;scrollbar-width:none} .hrow::-webkit-scrollbar{display:none}
   .hero{flex:0 0 85%;scroll-snap-align:center;position:relative;background:linear-gradient(155deg,#44447f,#2c2c5b 45%,#20203f);border-radius:20px 44px 22px 22px;padding:15px 16px 16px;box-shadow:inset 0 2px 0 rgba(176,180,255,.85),inset -2px 0 0 rgba(150,154,255,.6),inset 1px 0 0 rgba(150,154,255,.3),0 0 24px rgba(110,112,255,.38)}
@@ -290,7 +289,7 @@ function shell(title, body, opts){
   if(_pick && opts.g!=="pick"){ var lk=_pick.id; pickStopHb(); _pick=null; api("POST","/api/orders/"+lk+"/unlock").catch(function(){}); } // ai plecat din comandă: o poate lua altcineva
   window._gtc={}; window._gk=""; if(opts.nav==="home"||opts.nav==="menu") window._gf=0;
   var back = opts.back ? '<button class="back" aria-label="Înapoi" onclick="'+opts.back+'">‹</button>' : '';
-  var who = me ? '<button class="ghid" aria-label="Ghidul aplicației" onclick="gHelp()"><img src="/assets/ghid-fata.png" alt="" width="46" height="46"></button>' : '';
+  var who = me ? '<button class="ghid" aria-label="Ghidul aplicației" onclick="gHelp()">'+gPic("fata","",46)+'</button>' : '';
   var nav=opts.nav||(window._gop==="orders"?"orders":"menu"); window._scr=opts.g||window._gop||(opts.nav==="home"||opts.nav==="menu"?opts.nav:""); window._gop="";
   if(opts.g) localStorage.setItem("wms_ghid_salut","1");
   if(body.indexOf('id="guide"')<0) body='<div id="guide"></div>'+body;
@@ -307,7 +306,7 @@ window.reNow=function(){ var S=window._scr; if(S==="recl") screenReceptions(); e
 
 function renderLogin(){
   scanTarget=function(code){ mLoginQR(code); }; // scanezi badge-ul QR cu laserul Zebra direct pe ecranul de login
-  el("app").innerHTML='<main><div class="lg"><img src="/assets/ghid-salut.png" alt=""><b>WSD WMS</b><div>Autentificare operator</div></div>'+wave("wave","#1b1b38","#dfe2f2")+'<div class="login-wrap">'
+  el("app").innerHTML='<main><div class="lg">'+gPic("salut")+'<b>WSD WMS</b><div>Autentificare operator</div></div>'+wave("wave","#1b1b38","#dfe2f2")+'<div class="login-wrap">'
     +'<button class="big lime" style="margin-top:4px" onclick="mLoginQRCam()">Conectare rapidă cu QR</button>'
     +'<div class="center muted" style="margin:12px 0 6px;font-size:12.5px">sau scanează badge-ul cu laserul Zebra · ori intră manual</div>'
     +'<label>Email</label><input id="l_email" type="email" autocomplete="username">'
@@ -860,7 +859,32 @@ function gApi(path){ var s=(window._scr||"")+" "; GOK.forEach(function(x){ if(x[
 function gDone(t,home){ window._gdone={t:t,home:home,until:Date.now()+8000}; clearTimeout(window._gdt); window._gdt=setTimeout(guide,8100); setTimeout(guide,30); }
 function gShow(){ return gOn()||!!window._gf; }
 function gOn(){ return localStorage.getItem("wms_ghid")!=="0"; }
-function gImg(p){ return '<img src="/assets/ghid-'+p+'.png" alt="" width="78">'; }
+/* Paletel animat: fiecare mișcare e o imagine animată (paletel-*.webp), randată din figurina 3D. Cine are animațiile oprite pe telefon, sau n-are semnal, vede poza fixă. */
+var gCalm=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+function gStill(p){ return "/assets/ghid-"+(p==="fata"||p==="gata"||p==="salut"?p:"arata")+".png"; }
+function gPic(p,cls,w){ return '<img class="'+(cls||"")+(gCalm?" fx":"")+'" src="'+(gCalm?gStill(p):"/assets/paletel-"+p+".webp")+'" data-p="'+p+'" alt=""'+(w?' width="'+w+'" height="'+w+'"':'')+' onerror="gErr(this)">'; }
+window.gErr=function(i){ if(i.classList.contains("fx")) return; i.classList.add("fx"); i.src=gStill(i.getAttribute("data-p")); };
+function gImg(p){ return gPic(p,"gimg"); }
+/* Ce face Paletel acum: după câmpul la care ești, apoi după funcție. */
+var GPS={cutie:"recl intro count pallets receive boxrecv pallet",merge:"put transfer depart departone ship palletship boxship",lista:"orders pick inventory invrun stock consum spargere"};
+function gPose(g){
+  var s=window._scr||"", t=g.sel?gq(g.sel):null, k;
+  if(g.p==="gata"||(g.p==="salut"&&s!=="menu")) return g.p;
+  if(s==="home"||s==="menu"||s==="lookup") return "cauta";
+  if(t&&(t.classList.contains("hs")||t.querySelector(".hs"))) return "scan";
+  if(t&&t.tagName==="SELECT") return "cauta";
+  if(t&&t.tagName==="INPUT") return "lista";
+  for(k in GPS) if((" "+GPS[k]+" ").indexOf(" "+s+" ")>=0) return k;
+  return "arata";
+}
+/* Un minut fără nicio atingere sau scanare: adoarme. Prima atingere îl trezește. */
+var gzT=0;
+function gNap(on){ var i=document.querySelector("#guide .gd img"); window._gz=on; if(!i||gCalm||i.classList.contains("fx")) return; var p=on?"somn":(i.getAttribute("data-w")||i.getAttribute("data-p")); if(i.getAttribute("data-p")===p) return; if(on) i.setAttribute("data-w",i.getAttribute("data-p")); i.setAttribute("data-p",p); i.src="/assets/paletel-"+p+".webp"; }
+function gWake(){ clearTimeout(gzT); gzT=setTimeout(function(){ gNap(true); },60000); if(window._gz) gNap(false); }
+["pointerdown","keydown","scroll"].forEach(function(e){ window.addEventListener(e,gWake,{passive:true,capture:true}); }); gWake();
+/* după ce s-a deschis aplicația, aduc pe rând și celelalte mișcări, ca să nu clipească la schimbarea ecranului */
+function gLoad(){ var L=["cauta","scan","cutie","merge","lista","arata","gata","salut","somn"], k=[]; if(gCalm||window._gl) return; window._gl=k;
+  (function n(){ var p=L.shift(), i; if(!p) return; i=new Image(); i.onload=n; i.onerror=function(){}; i.src="/assets/paletel-"+p+".webp"; k.push(i); })(); }
 function gNow(){
   var s=window._scr||"", d=window._gdone;
   if(d && d.until>Date.now() && (s!=="home"||d.home)){
@@ -895,8 +919,8 @@ function gNow(){
 }
 function guide(){
   var h=el("guide"); if(!h) return; var g=gShow()?gNow():null, cu=gCur(), st=!!(g&&cu&&cu.op!=="_task");
-  var html=g?'<div class="gd"><button class="gm" aria-label="Deschide ghidul" onclick="gHelp()">'+gImg(g.p)+'</button><div class="gb" aria-live="polite">'+(g.n?'<div class="gp"><span>'+(g.n>1?'Pasul '+g.i+' din '+g.n:'Un singur pas')+'</span><button class="gl" onclick="gHow()">Toți pașii</button></div>':'')+esc(g.t)+'</div></div>':'';
-  if(h._h!==html){ h._h=html; h.innerHTML=html; }
+  var html=g?'<div class="gd"><button class="gm" aria-label="Deschide ghidul" onclick="gHelp()">'+gPic(gPose(g))+'</button><div class="gb" aria-live="polite">'+(g.n?'<div class="gp"><span>'+(g.n>1?'Pasul '+g.i+' din '+g.n:'Un singur pas')+'</span><button class="gl" onclick="gHow()">Toți pașii</button></div>':'')+esc(g.t)+'</div></div>':'';
+  if(h._h!==html){ h._h=html; h.innerHTML=html; window._gz=false; if(!window._gl) setTimeout(gLoad,1500); }
   h.className=st?"st":"";
   var t=g&&g.sel?gq(g.sel):null;
   Array.prototype.forEach.call(document.querySelectorAll(".pulse"),function(e){ if(e!==t) e.classList.remove("pulse"); });
