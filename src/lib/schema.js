@@ -31,6 +31,11 @@ export async function ensureSchema(env) {
     "CREATE TABLE IF NOT EXISTS cmrs (id INTEGER PRIMARY KEY AUTOINCREMENT, series TEXT NOT NULL DEFAULT 'WSD', number INTEGER NOT NULL, order_id INTEGER, consignee_name TEXT, data TEXT, created_by INTEGER, created_at TEXT NOT NULL DEFAULT (datetime('now')))",
     // Configurații de ambalare per produs (loturi cu nr./cantitate diferită de cutii).
     "CREATE TABLE IF NOT EXISTS pack_configs (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL, name TEXT, pcs_per_inner INTEGER NOT NULL, inner_per_master INTEGER, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')))",
+    // recepție pe task-uri: numărare → paleți → locație
+    "CREATE TABLE IF NOT EXISTS receptions (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, order_id INTEGER, client_id INTEGER, status TEXT NOT NULL DEFAULT 'counting', created_by INTEGER, created_by_name TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), counted_at TEXT, completed_at TEXT)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_receptions_active_order ON receptions(order_id) WHERE order_id IS NOT NULL AND status IN ('counting','palletizing')",
+    "CREATE TABLE IF NOT EXISTS reception_items (id INTEGER PRIMARY KEY AUTOINCREMENT, reception_id INTEGER NOT NULL, product_id INTEGER NOT NULL, expected INTEGER NOT NULL DEFAULT 0, received INTEGER NOT NULL DEFAULT 0 CHECK (received >= 0), palletized INTEGER NOT NULL DEFAULT 0 CHECK (palletized >= 0), UNIQUE (reception_id, product_id), CHECK (palletized <= received))",
+    "CREATE TABLE IF NOT EXISTS reception_counts (id INTEGER PRIMARY KEY AUTOINCREMENT, reception_id INTEGER NOT NULL, product_id INTEGER NOT NULL, masters INTEGER NOT NULL DEFAULT 0, inners INTEGER NOT NULL DEFAULT 0, pieces INTEGER NOT NULL DEFAULT 0, pcs_per_inner INTEGER, inner_per_master INTEGER, quantity INTEGER NOT NULL, user_id INTEGER, user_name TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))",
   ];
   for (const sql of tables) {
     try { await env.DB.prepare(sql).run(); } catch (e) { /* există deja */ }
@@ -45,6 +50,7 @@ export async function ensureSchema(env) {
   try { await env.DB.prepare("ALTER TABLE pallets ADD COLUMN kind TEXT NOT NULL DEFAULT 'palet'").run(); } catch (e) {} // palet | colet
   try { await env.DB.prepare('ALTER TABLE pallets ADD COLUMN aviz TEXT').run(); } catch (e) {} // nr. aviz
   try { await env.DB.prepare('ALTER TABLE pallets ADD COLUMN received_at TEXT').run(); } catch (e) {} // data recepției (de pe aviz)
+  try { await env.DB.prepare('ALTER TABLE pallets ADD COLUMN reception_id INTEGER').run(); } catch (e) {} // recepția pe task-uri din care provine
   try { await env.DB.prepare('ALTER TABLE print_jobs ADD COLUMN lot TEXT').run(); } catch (e) {} // lot pe eticheta trimisă la print
   try { await env.DB.prepare('ALTER TABLE pallet_items ADD COLUMN boxes INTEGER').run(); } catch (e) {} // nr. cutii
   try { await env.DB.prepare('ALTER TABLE pallet_items ADD COLUMN per_box INTEGER').run(); } catch (e) {} // buc/cutie

@@ -12,6 +12,7 @@ const TABLES = [
   'clients', 'client_users', 'users', 'partners',
   'products', 'locations', 'inventory', 'stock_movements',
   'orders', 'order_lines', 'pallets', 'pallet_items',
+  'receptions', 'reception_items', 'reception_counts',
 ];
 
 function mysqlType(sqliteType) {

@@ -1,5 +1,5 @@
 // WMS — Cloudflare Worker (entry point + router)
-const APP_VERSION = 'v164';
+const APP_VERSION = 'v165';
 import { json, error, corsHeaders } from './lib/http.js';
 import { authenticate, hasRole } from './lib/auth.js';
 import { renderUI } from './ui.js';
@@ -27,6 +27,7 @@ import * as boxes from './routes/boxes.js';
 import * as print from './routes/print.js';
 import * as pwa from './routes/pwa.js';
 import * as taskapp from './routes/taskapp.js';
+import * as receptions from './routes/receptions.js';
 import * as admin from './routes/admin.js';
 import * as services from './routes/services.js';
 import * as offers from './routes/offers.js';
@@ -192,6 +193,21 @@ const routes = [
   ['POST', '/api/pallets/:id/items', pallets.addItem, 'operator'],
   ['DELETE', '/api/pallets/:id/items/:itemId', pallets.removeItem, 'operator'],
   ['DELETE', '/api/pallets/:id', pallets.remove, 'operator'],
+
+  // Recepție pe task-uri (aplicația de mobil nouă)
+  ['GET', '/api/tasks', receptions.tasks, 'operator'],
+  ['POST', '/api/receptions', receptions.start, 'operator'],
+  ['GET', '/api/receptions/:id', receptions.get, 'operator'],
+  ['POST', '/api/receptions/:id/scan', receptions.scan, 'operator'],
+  ['POST', '/api/receptions/:id/products', receptions.addProduct, 'operator'],
+  ['POST', '/api/receptions/:id/counts', receptions.count, 'operator'],
+  ['DELETE', '/api/receptions/:id/counts/:countId', receptions.uncount, 'operator'],
+  ['POST', '/api/receptions/:id/finish-count', receptions.finishCount, 'operator'],
+  ['POST', '/api/receptions/:id/reopen', receptions.reopen, 'operator'],
+  ['POST', '/api/receptions/:id/pallets', receptions.createPallet, 'operator'],
+  ['DELETE', '/api/receptions/:id/pallets/:palletId', receptions.undoPallet, 'operator'],
+  ['POST', '/api/receptions/:id/cancel', receptions.cancel, 'operator'],
+  ['POST', '/api/pallets/:id/putaway', receptions.putaway, 'operator'],
 
   // Portal client (acces doar la datele proprii)
   ['GET', '/api/portal/me', portal.me, 'client'],

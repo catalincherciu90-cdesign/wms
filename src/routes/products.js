@@ -160,6 +160,8 @@ export async function remove(request, env, ctx, user, params) {
     env.DB.prepare('DELETE FROM inventory WHERE product_id = ?').bind(id),
     env.DB.prepare('DELETE FROM pallet_items WHERE product_id = ?').bind(id),
     env.DB.prepare('DELETE FROM order_lines WHERE product_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM reception_counts WHERE product_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM reception_items WHERE product_id = ?').bind(id),
     env.DB.prepare('DELETE FROM products WHERE id = ?').bind(id),
   ]);
   return json({ ok: true });
@@ -276,6 +278,8 @@ export async function bulkDelete(request, env, ctx, user) {
     env.DB.prepare(`DELETE FROM inventory WHERE product_id IN (${ph})`).bind(...ids),
     env.DB.prepare(`DELETE FROM pallet_items WHERE product_id IN (${ph})`).bind(...ids),
     env.DB.prepare(`DELETE FROM order_lines WHERE product_id IN (${ph})`).bind(...ids),
+    env.DB.prepare(`DELETE FROM reception_counts WHERE product_id IN (${ph})`).bind(...ids),
+    env.DB.prepare(`DELETE FROM reception_items WHERE product_id IN (${ph})`).bind(...ids),
     env.DB.prepare(`DELETE FROM products WHERE id IN (${ph})`).bind(...ids),
   ]);
   return json({ ok: true, deleted: ids.length });
