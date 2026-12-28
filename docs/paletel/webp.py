@@ -1,5 +1,5 @@
 from PIL import Image; import glob,os
-B='./'; D='../../public/assets/'
+import os; B=os.path.dirname(os.path.abspath(__file__))+'/'; D=B+'../../public/assets/'
 N={'salut':12,'arata':12,'cauta':12,'scan':12,'cutie':14,'merge':15,'lista':11,'gata':15,'somn':9,'fata':10}; tot=0
 for n,f in N.items():
     fr=[Image.open(x).convert('RGBA') for x in sorted(glob.glob(B+'fr/'+n+'/*.png'))]

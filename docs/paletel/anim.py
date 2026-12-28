@@ -1,11 +1,11 @@
 # Paletel animat. Folosește figurina utilizatorului (figurina.py) și pregătirea din render.py, apoi adaugă obiecte și mișcări.
 import bpy, sys, math, random
 from mathutils import Vector, Matrix
-S0='./'
+import os; S0=os.path.dirname(os.path.abspath(__file__))+'/'
 src=open(S0+'render.py').read().split("P={'salut'")[0]
 OUT=sys.argv[3]; CL=sys.argv[4].split(','); ONLY=[int(x) for x in sys.argv[5].split(',')] if len(sys.argv)>5 else None
 sys.argv=[sys.argv[0],sys.argv[1],sys.argv[2],'x']
-exec(compile(src,'render.py','exec'),globals())
+exec(compile(src,S0+'render.py','exec'),globals())
 sin,cos,pi=math.sin,math.cos,math.pi; TAU=2*pi
 W=int(sys.argv[1]); sc.render.resolution_x=W; sc.render.resolution_y=round(W*.9); sc.render.film_transparent=True
 sc.render.use_persistent_data=True; sc.cycles.max_bounces=4; sc.cycles.seed=3
