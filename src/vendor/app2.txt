@@ -277,7 +277,7 @@ function api(method,path,body){
   if(token) o.headers["Authorization"]="Bearer "+token;
   if(body){ o.headers["Content-Type"]="application/json"; o.body=JSON.stringify(body); }
   return fetch(API+path,o).then(function(r){
-    if(r.status===401){ logout(); throw new Error("Sesiune expirată"); }
+    if(r.status===401 && path!=="/api/auth/qr"){ logout(); throw new Error("Sesiune expirată"); }
     return r.json().then(function(d){ if(!r.ok) throw new Error(d.error||("Eroare "+r.status)); if(method!=="GET") gApi(path); return d; });
   });
 }
@@ -304,21 +304,22 @@ function shell(title, body, opts){
 
 window.reNow=function(){ var S=window._scr; if(S==="recl") screenReceptions(); else if(S==="orders") startOp("orders"); else if(S==="menu") renderMenu(); else renderHome(); toast("Actualizat"); };
 
+/* Se intră doar cu badge-ul QR: laserul Zebra (câmpul ascuns sau captura globală) ori camera. */
 function renderLogin(){
-  scanTarget=function(code){ mLoginQR(code); }; // scanezi badge-ul QR cu laserul Zebra direct pe ecranul de login
-  el("app").innerHTML='<main><div class="lg">'+gPic("salut")+'<b>WSD WMS</b><div>Autentificare operator</div></div>'+wave("wave","#1b1b38","#dfe2f2")+'<div class="login-wrap">'
-    +'<button class="big lime" style="margin-top:4px" onclick="mLoginQRCam()">Conectare rapidă cu QR</button>'
-    +'<div class="center muted" style="margin:12px 0 6px;font-size:12.5px">sau scanează badge-ul cu laserul Zebra · ori intră manual</div>'
-    +'<label>Email</label><input id="l_email" type="email" autocomplete="username">'
-    +'<label>Parolă</label><input id="l_pass" type="password" autocomplete="current-password">'
-    +'<div id="l_msg" class="center" style="color:var(--bad);font-size:14px;margin-top:10px"></div>'
-    +'<button class="big ghost" onclick="doLogin()">Intră cu email și parolă</button>'
+  scanTarget=function(code){ mLoginQR(code); };
+  el("app").innerHTML='<main><div class="lg">'+gPic("scan")+'<b>WSD WMS</b><div>Intri cu badge-ul tău QR</div></div>'+wave("wave","#1b1b38","#dfe2f2")+'<div class="login-wrap">'
+    +'<input id="l_scan" class="vh" inputmode="none" autocomplete="off" tabindex="-1" aria-label="Scanează badge-ul">'
+    +'<div class="center" style="margin:6px 0 18px;font-size:19px;line-height:1.4"><b>Scanează badge-ul</b><br>Pe Zebra apasă butonul de scanare.</div>'
+    +'<button class="big lime" onclick="mLoginQRCam()">Scanează cu camera</button>'
+    +'<div id="l_msg" role="alert" class="center" style="color:var(--bad);font-size:16px;font-weight:600;margin-top:14px;min-height:22px"></div>'
+    +'<div class="center muted" style="margin-top:10px;font-size:15px;line-height:1.4">Nu ai badge? Cere-l administratorului.</div>'
     +'</div></main>';
+  wireScan("l_scan",mLoginQR);
 }
-/* Conectare prin QR: acceptă payload „WSDWMS1:<token>" (sau tokenul brut). */
 function mLoginQR(code){
   code=(code||"").trim(); if(!code) return;
   var msg=el("l_msg"); if(msg) msg.textContent="";
+  if(code.indexOf("WSDWMS1:")!==0){ feedback(false); if(msg) msg.textContent="Codul acesta nu e un badge de conectare."; return; }
   api("POST","/api/auth/qr",{payload:code}).then(function(d){
     if(d.user && d.user.kind==="client"){ if(msg) msg.textContent="Cont de client, nu de operator."; return; }
     feedback(true);
@@ -326,14 +327,6 @@ function mLoginQR(code){
   }).catch(function(e){ feedback(false); if(msg) msg.textContent=e.message; });
 }
 window.mLoginQRCam=function(){ openCam(function(c){ mLoginQR(c); }); };
-function doLogin(){
-  var email=el("l_email").value.trim(), pass=el("l_pass").value;
-  if(!email||!pass){ el("l_msg").textContent="Completează email și parolă"; return; }
-  api("POST","/api/auth/login",{email:email,password:pass}).then(function(d){
-    if(d.user && (d.user.kind==="client")){ el("l_msg").textContent="Acest cont e de client, nu de operator."; return; }
-    token=d.token; me=d.user; localStorage.setItem("wms_m_token",token); primeAudio(); loadLocs(); renderHome(); startOrdPoll();
-  }).catch(function(e){ el("l_msg").textContent=e.message; });
-}
 
 function loadLocs(){ api("GET","/api/locations").then(function(d){ LOCS=(d.locations||[]).filter(function(l){return l.active!==0;}); }).catch(function(){}); }
 
