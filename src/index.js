@@ -1,5 +1,5 @@
 // WMS — Cloudflare Worker (entry point + router)
-const APP_VERSION = 'v163';
+const APP_VERSION = 'v164';
 import { json, error, corsHeaders } from './lib/http.js';
 import { authenticate, hasRole } from './lib/auth.js';
 import { renderUI } from './ui.js';
@@ -26,6 +26,7 @@ import * as pallets from './routes/pallets.js';
 import * as boxes from './routes/boxes.js';
 import * as print from './routes/print.js';
 import * as pwa from './routes/pwa.js';
+import * as taskapp from './routes/taskapp.js';
 import * as admin from './routes/admin.js';
 import * as services from './routes/services.js';
 import * as offers from './routes/offers.js';
@@ -281,6 +282,10 @@ export default {
     if (path === '/sw.js') return pwa.sw();
     if (path === '/icon-192.png') return pwa.icon192();
     if (path === '/icon-512.png') return pwa.icon512();
+
+    // A doua aplicație de mobil („pe task-uri") — pagină instalabilă, același feed
+    if (path === '/app' || path === '/app/') return taskapp.page();
+    if (path === '/app.webmanifest') return taskapp.manifest();
 
     // Pagină de instalare cu QR (de scanat cu Zebra)
     if (path === '/instalare' || path === '/install') return pwa.installPage(env, url);
