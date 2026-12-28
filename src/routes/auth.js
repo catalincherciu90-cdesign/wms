@@ -61,7 +61,7 @@ export async function qrLogin(request, env) {
       'SELECT id, email, name, role, active FROM users WHERE login_token = ?'
     ).bind(tok).first();
   } catch (e) { /* coloana login_token poate lipsi înainte de migrare */ }
-  if (!user || !user.active) return error('Cod QR invalid sau utilizator inactiv', 401);
+  if (!user || !user.active) return error('Badge-ul nu mai este valabil. Cere unul nou administratorului.', 401);
   try { await env.DB.prepare("UPDATE users SET last_login = datetime('now') WHERE id = ?").bind(user.id).run(); } catch (e) {}
   const token = await signJWT({ sub: user.id, email: user.email, name: user.name, role: user.role }, jwtSecret(env));
   return json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role } });

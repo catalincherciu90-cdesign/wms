@@ -92,7 +92,7 @@ export function installPage(env, url) {
   <h1>WMS Task-uri</h1><p>Aplicația de depozit pentru Zebra și telefoane Android</p>
   <div class="qr">${qrSvg(link)}</div>
   <a class="btn" href="/apk">Descarcă aplicația</a><a class="btn g" href="/app">Deschide în browser</a>
-  <ol><li>Scanează codul cu Zebra sau apasă „Descarcă aplicația”.</li><li>Deschide fișierul și apasă <b>Instalează</b>. Dacă Android întreabă, permite instalarea din această sursă.</li><li>Deschide aplicația și intră cu contul.</li></ol>
+  <ol><li>Scanează codul cu Zebra sau apasă „Descarcă aplicația”.</li><li>Deschide fișierul și apasă <b>Instalează</b>. Dacă Android întreabă, permite instalarea din această sursă.</li><li>Deschide aplicația și scanează badge-ul tău QR.</li></ol>
   <a class="v" href="/apk-vechi">Descarcă aplicația veche</a>
 </div></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...corsHeaders } });

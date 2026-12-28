@@ -308,7 +308,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v172";
+var APP_VERSION = "v173";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -2239,7 +2239,7 @@ VIEWS.tutorial = function(){
         '<p>Clienții pentru care depozitezi marfă (3PL). Fiecare poate avea cont de <b>portal</b>.</p>'
         + tutSteps(['<b>+ Client</b> → date firmă. <b>Conturi</b> → login-uri de portal.','Clientul își vede în portal stocul, recepțiile și poate anunța aprovizionări.','„Deschide dosarul" îți arată tot despre un client (produse, comenzi, paleți, conturi).']))
     + tutSec("zebra","📱","Aplicația Zebra (terminal) — ghid complet",
-        '<p>Aplicația de pe terminalul Zebra (scanare laser sau cameră). Tot ce faci acolo apare <b>instant în admin</b>. Te conectezi cu <b>email + parolă</b> sau prin <b>badge QR</b>. Pe ecranul principal ai toate operațiunile:</p>'
+        '<p>Aplicația de pe terminalul Zebra (scanare laser sau cameră). Tot ce faci acolo apare <b>instant în admin</b>. În aplicația nouă intri doar cu <b>badge-ul QR</b> (admin → Utilizatori → „QR conectare”). Pe ecranul principal ai toate operațiunile:</p>'
         + tutImg("zebra-home","Ecranul principal al aplicației Zebra",true)
         + '<div style="font-weight:700;margin:10px 0 4px">Operațiunile:</div>'
         + tutSteps(['🔎 <b>Scanează & caută</b> — scanezi orice cod (produs / palet / colet / cutie) și vezi ce e și unde.','📥 <b>Recepție</b> — scanezi produsul (sau codul de bax), alegi locația, pui cantitatea, lotul și data.','📤 <b>Expediere</b> / 🔄 <b>Transfer</b> — scoți din stoc sau muți marfa între locații.','📦 <b>Recepție palet/colet</b> — creezi un palet cu produsele lui și poți atașa poză la aviz.','🧃 <b>Recepție pe cutii (baxuri)</b> — pui nr. baxuri × cutii în bax × produse în cutie; se calculează totalul și se creează cutiile + etichetele.','📤 <b>Expediere cutie</b> — scanezi codul propriu al baxului sau eticheta CM-/CT- și o expediezi.','✂️ <b>Spargere palet</b> — muți produse dintr-un palet în altul sau în locații.','📋 <b>Comenzi de pregătit</b> — culegi comanda (cu cantitate dintr-o dată), apoi „Pregătită".','🚚 <b>Marfa a plecat</b> — confirmi plecarea; stocul scade efectiv.','♻️ <b>Consumabile</b> — scazi rapid un consumabil (buton „➖ 1").','🖨️ <b>Imprimă etichetă</b> — trimiți eticheta la imprimanta de pe PC (+ test print).','✏️ <b>Actualizare stoc</b> / 🧮 <b>Inventar</b> — corectezi stocul sau faci inventar pe locație.'])
@@ -2973,7 +2973,7 @@ VIEWS.mobileapp = function(){
     + '<div class="q"><div id="mapp_qr"></div><p class="muted" style="font-size:13px;margin:8px 0 0">Scanează cu Zebra sau cu telefonul</p></div>'
     + '<div class="d"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap;margin-bottom:10px"><img src="/assets/wms-task-192.png" alt="" width="56" height="56" style="border-radius:14px;flex:0 0 auto"><div><h2 style="margin:0">WMS Task-uri</h2><span class="muted" style="font-size:14px">Aplicația nouă, cu Paletel</span></div></div>'
     + '<div class="row" style="gap:10px"><a class="bt" href="/apk">Descarcă pentru Android</a><a class="bt g" href="/app" target="_blank" rel="noopener">Deschide în browser</a></div>'
-    + '<ol><li>Scanează codul QR cu Zebra. Fișierul se descarcă singur.</li><li>Deschide fișierul și apasă <b>Instalează</b>. Dacă Android întreabă, permite instalarea din această sursă.</li><li>Deschide aplicația și intră cu contul sau cu badge-ul QR.</li></ol>'
+    + '<ol><li>Scanează codul QR cu Zebra. Fișierul se descarcă singur.</li><li>Deschide fișierul și apasă <b>Instalează</b>. Dacă Android întreabă, permite instalarea din această sursă.</li><li>Deschide aplicația și scanează badge-ul de conectare. Badge-ul se face la Utilizatori → „QR conectare”.</li></ol>'
     + '<p class="muted" style="font-size:14px;margin:14px 0 0">Se instalează o singură dată. Schimbările noi apar singure în ea. Are nevoie de internet.</p>'
     + '<p class="muted" style="font-size:14px;margin:8px 0 0"><b>Pe iPhone:</b> deschide '+esc(location.origin)+'/app în Safari, apasă Partajare, apoi „Adaugă pe ecranul principal”.</p>'
     + '</div></div></div>'
@@ -3079,15 +3079,18 @@ VIEWS.users = function(){
       return '<tr><td>'+esc(u.name)+'</td><td>'+esc(u.email)+'</td><td><span class="pill mut">'+esc(roleLabel(u.role))+'</span></td>'
         +'<td>'+(u.active?'<span class="pill good">activ</span>':'<span class="pill bad">inactiv</span>')+'</td>'
         +'<td>'+fmtLogin(u.last_login)+'</td>'
+        +'<td>'+(u.has_badge?'<span class="pill good">are badge</span>':'<span class="pill warn">fără badge</span>')+'</td>'
         +'<td class="right"><button class="ghost sm" onclick="userLoginQR('+u.id+')">▦ QR conectare</button> <button class="ghost sm" onclick="userForm('+u.id+')">Edit</button></td></tr>';
     }).join("");
-    el("utbl").innerHTML='<table><thead><tr><th>Nume</th><th>Email</th><th>Rol</th><th>Status</th><th>Ultima conectare</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+    el("utbl").innerHTML='<table><thead><tr><th>Nume</th><th>Email</th><th>Rol</th><th>Status</th><th>Ultima conectare</th><th>Badge mobil</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
   });
 };
 // Generează un badge QR de conectare rapidă pentru un operator (rotește tokenul; QR-urile vechi se invalidează).
 window.userLoginQR = function(id){
   var u = (cache.users||[]).find(function(x){return x.id===id;});
+  if(u&&u.has_badge&&!window.confirm(u.name+" are deja un badge. Dacă faci unul nou, cel vechi nu mai merge. Continui?")) return;
   api("POST","/api/users/"+id+"/login-token",{}).then(function(d){
+    if(view==="users") VIEWS.users();
     showQR(d.payload, ((u&&u.name)||"operator")+" — conectare Zebra");
   }).catch(function(e){ toast(e.message,"bad"); });
 };
