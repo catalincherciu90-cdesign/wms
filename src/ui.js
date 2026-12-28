@@ -224,6 +224,16 @@ export function renderUI() {
   .toast{position:fixed;bottom:20px;right:20px;padding:12px 16px;border-radius:11px;color:#fff;box-shadow:var(--shadow-lg);z-index:99;font-weight:600}
   /* Asistent (roboțel) */
   .botfab{position:fixed;right:18px;bottom:18px;z-index:70;width:56px;height:56px;border-radius:50%;background:var(--brand-grad);color:#fff;border:none;box-shadow:0 10px 28px -8px rgba(47,75,255,.6);font-size:24px;cursor:pointer;transition:transform .12s,box-shadow .15s}
+  .pg{display:flex;align-items:center;gap:12px;margin:-6px 0 16px}
+  .pgm{background:none;border:none;padding:0;box-shadow:none;flex:0 0 auto;line-height:0} .pgm:hover{background:none;box-shadow:none}
+  .pgb{position:relative;flex:1;min-width:0;max-width:760px;background:#eaf1ff;border:1px solid #cfdefc;border-radius:16px;padding:6px 16px}
+  .pgb:before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;margin-top:-6px;background:#eaf1ff;border:1px solid #cfdefc;border-width:0 0 1px 1px;transform:rotate(45deg)}
+  .pgl{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:8px 0;font-size:14.5px;line-height:1.4} .pgl span{flex:1 1 200px} .pgl+.pgl{border-top:1px solid #cfdefc}
+  .pgl button.ghost{background:#fff}
+  .pgfab{position:fixed;right:18px;bottom:18px;z-index:29;width:60px;height:60px;border-radius:50%;padding:0;overflow:hidden;background:#fff;border:2px solid #fff;box-shadow:0 8px 24px -6px rgba(20,30,60,.4)} .pgfab img{width:100%;display:block}
+  #app:has(+.pgfab) main{padding-bottom:92px}
+  .pgq{display:grid;gap:8px} .pgq button{text-align:left;padding:12px 14px}
+  .pgs{margin:0 0 16px;padding-left:22px;font-size:14.5px;line-height:1.5} .pgs li{margin-bottom:8px}
   .botfab:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 14px 32px -8px rgba(47,75,255,.7)}
   .botpanel{position:fixed;right:18px;bottom:84px;z-index:71;width:360px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 20px 50px -12px rgba(10,15,25,.4);display:none;flex-direction:column;overflow:hidden}
   .botpanel.open{display:flex}
@@ -288,7 +298,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v166";
+var APP_VERSION = "v167";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -657,7 +667,8 @@ window.renderPortal = function(){
     + '<div style="flex:1"></div>'
     + '<div class="muted" style="padding:8px 12px;font-size:12px">'+esc(me.name)+'<br><span class="pill mut">client</span> <span class="muted" style="font-size:10px">'+APP_VERSION+'</span></div>'
     + '<button class="ghost sm" onclick="logout()">Ieșire</button>'
-    + '</aside><main id="main"></main></div>';
+    + '</aside><main id="main"></main></div>'
+    + '<button class="pgfab" aria-label="Paletel, ghidul portalului" title="Ai nevoie de ajutor?" onclick="pgHelp()"><img src="/assets/ghid-fata.png" alt=""></button>';
   portalRender(pview);
   if(!portalMe){
     api("GET","/api/portal/me").then(function(d){ portalMe=d; var f=el("pfirm"); if(f) f.innerHTML=portalFirmHtml(); }).catch(function(){});
@@ -681,7 +692,7 @@ function pPalKind(k){
 }
 function portalPallets(){
   var tgl='<button class="ghost sm" onclick="pPalToggleAll()">'+(pPalAll?"Ascunde expediate":"Arată și expediate")+'</button>';
-  setMain(topbar("Recepțiile mele (paleți/colete)", tgl) + '<div id="ppal">…</div>');
+  setMain(topbar("Recepțiile mele (paleți/colete)", tgl) + '<div id="ppal">…</div>'); pgShow("pallets");
   api("GET","/api/portal/pallets"+(pPalAll?"?all=1":"")).then(function(d){
     var list=d.pallets||[];
     if(!list.length){ el("ppal").innerHTML='<div class="card muted center" style="padding:18px">Nu ai recepții în depozit.</div>'; return; }
@@ -716,7 +727,7 @@ window.pPalToggleAll = function(){ pPalAll=!pPalAll; portalPallets(); };
 
 function portalStock(){
   var exp = '<button class="ghost" onclick="downloadCsv(\\'/api/portal/export\\',\\'stocul-meu.csv\\')">Export CSV</button>';
-  setMain(topbar("Stocul meu", exp) + '<div id="pkpi"></div><div id="plowbanner"></div><div class="card" id="pstock" style="margin-top:14px">…</div>');
+  setMain(topbar("Stocul meu", exp) + '<div id="pkpi"></div><div id="plowbanner"></div><div class="card" id="pstock" style="margin-top:14px">…</div>'); pgShow("stock");
   api("GET","/api/portal/summary").then(function(d){
     var s=d.summary, low=Number(s.low_stock||0);
     el("pkpi").innerHTML='<div class="kpis">'
@@ -724,7 +735,7 @@ function portalStock(){
       + kpi(low,"Sub prag", low>0?"bad":null)
       + '</div>';
     if(low>0){
-      el("plowbanner").innerHTML='<div class="card" style="margin-top:12px;border-left:4px solid var(--bad);background:rgba(220,50,50,.06)">'
+      el("plowbanner").innerHTML='<div class="card" style="margin-top:12px;padding:11px 16px;border-left:4px solid var(--bad);background:rgba(220,50,50,.06)">'
         +'<b style="color:var(--bad)">⚠ '+low+' '+(low===1?'produs este sub prag':'produse sunt sub prag')+' de stoc.</b>'
         +'<div class="muted" style="font-size:13px;margin-top:2px">Sunt marcate mai jos cu «sub prag». Poți plasa o comandă de reaprovizionare sau ne poți contacta.</div></div>';
     } else { el("plowbanner").innerHTML=''; }
@@ -746,10 +757,10 @@ function portalStock(){
   });
 }
 function portalMovements(){
-  setMain(topbar("Mișcările mărfii mele") + '<div class="card" id="pmov">…</div>');
+  setMain(topbar("Mișcările mărfii mele") + '<div class="card" id="pmov">…</div>'); pgShow("movements");
   api("GET","/api/portal/movements").then(function(d){
     var rows=d.movements.map(function(m){
-      return '<tr><td class="muted">'+esc(String(m.created_at).slice(0,16))+'</td><td><span class="pill mut">'+esc(m.type)+'</span></td>'
+      return '<tr><td class="muted">'+esc(String(m.created_at).slice(0,16))+'</td><td><span class="pill mut">'+esc({inbound:"intrare",outbound:"ieșire",adjust:"corecție",transfer:"mutare"}[m.type]||m.type)+'</span></td>'
         +'<td><b>'+esc(m.sku)+'</b> '+esc(m.product_name)+'</td><td>'+esc(m.location_code)+'</td>'
         +'<td class="right">'+(m.quantity>0?'<span class="pill good">+'+m.quantity+'</span>':'<span class="pill bad">'+m.quantity+'</span>')+'</td></tr>';
     }).join("");
@@ -770,7 +781,7 @@ function pYmd(d){ var m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.get
 function portalOrders(){
   setMain(topbar("Comenzile mele", '<button onclick="portalOrderNew()">+ Comandă nouă</button>')
     + '<div class="card" id="prep"></div>'
-    + '<div class="card" id="pord">…</div>');
+    + '<div class="card" id="pord">…</div>'); pgShow("orders");
   api("GET","/api/portal/orders").then(function(d){
     pOrders=(d.orders||[]);
     if(!pRepFrom) pReportPeriod("month"); else { pRenderReportControls(); pReportRender(); }
@@ -869,12 +880,12 @@ function portalOrderNew(){
       + '<button class="sm" onclick="porderAddLine()">Adaugă</button></div>'
       + '<div id="o_lines" style="margin-top:14px"></div>'
       + '<button style="width:100%;margin-top:14px" onclick="porderSubmit()">Trimite comanda</button>'
-    + '</div></div>');
+    + '</div></div>'); pgShow("order_new");
   porderRenderLines();
   api("GET","/api/portal/products").then(function(d){
     pProducts = d.products||[];
     el("o_prod").innerHTML = pProducts.length
-      ? pProducts.map(function(p){ return '<option value="'+p.id+'">'+esc(p.name)+' (disponibil: '+esc(p.total)+' '+esc(p.unit||"")+')</option>'; }).join("")
+      ? pProducts.map(function(p){ return '<option value="'+p.id+'">'+esc(p.name)+' (disponibil: '+esc(p.available!=null?p.available:p.total)+' '+esc(p.unit||"")+')</option>'; }).join("")
       : '<option value="">Nu ai produse în depozit</option>';
   });
 }
@@ -886,13 +897,13 @@ window.porderAddLine = function(){
   var p = pProducts.find(function(x){return x.id===pid;});
   if(!p) return;
   var ex = porderLines.find(function(l){return l.product_id===pid;});
-  if(ex){ ex.quantity += qty; } else { porderLines.push({product_id:pid, name:p.name, unit:p.unit, avail:p.total, quantity:qty}); }
+  if(ex){ ex.quantity += qty; } else { porderLines.push({product_id:pid, name:p.name, unit:p.unit, avail:(p.available!=null?p.available:p.total), quantity:qty}); }
   el("o_qty").value=1;
   porderRenderLines();
 };
 window.porderRemoveLine = function(i){ porderLines.splice(i,1); porderRenderLines(); };
 function porderRenderLines(){
-  var c=el("o_lines"); if(!c) return;
+  var c=el("o_lines"); if(!c) return; pgRender();
   if(!porderLines.length){ c.innerHTML='<div class="muted" style="padding:8px 0">Niciun produs adăugat.</div>'; return; }
   c.innerHTML='<table><thead><tr><th>Produs</th><th class="right">Cant.</th><th></th></tr></thead><tbody>'
     + porderLines.map(function(l,i){
@@ -945,7 +956,8 @@ window.porderCancel = function(id, code){
 };
 
 /* ---- Aprovizionare (comenzi de INTRARE create de client) ---- */
-function pSupStatusPill(s){
+function pSupStatusPill(s, reception){
+  if(reception && s!=="completed" && s!=="cancelled") return '<span class="pill good">În recepție</span>';
   if(s==="completed") return '<span class="pill good">Recepționată</span>';
   if(s==="cancelled") return '<span class="pill bad">Anulată</span>';
   return '<span class="pill warn">Anunțată</span>';
@@ -953,16 +965,16 @@ function pSupStatusPill(s){
 function portalSupply(){
   setMain(topbar("Aprovizionare — marfă spre depozit", '<button onclick="supplyNew()">+ Aprovizionare nouă</button>')
     + '<div class="card" style="padding:14px;margin-bottom:12px"><div class="muted" style="font-size:13px">Anunță aici marfa pe care o trimiți spre depozitul nostru. Comanda apare la depozit ca «de recepționat»; stocul crește după ce facem recepția fizică.</div></div>'
-    + '<div class="card" id="psup">…</div>');
+    + '<div class="card" id="psup">…</div>'); pgShow("supply");
   api("GET","/api/portal/supply").then(function(d){
     var list=d.orders||[];
     var rows=list.map(function(o){
-      return '<tr><td><b>'+esc(o.code)+'</b></td><td>'+pSupStatusPill(o.status)+'</td>'
+      return '<tr><td><b>'+esc(o.code)+'</b></td><td>'+pSupStatusPill(o.status,o.reception)+'</td>'
         +'<td class="right">'+esc(o.total_qty)+' buc.</td>'
         +'<td class="muted">'+(o.expected_date?('sosire '+esc(o.expected_date)):'')+'</td>'
         +'<td class="muted">'+esc(String(o.created_at).slice(0,10))+'</td>'
         +'<td class="right"><button class="ghost sm" onclick="supplyView('+o.id+')">Vezi</button>'
-        +((o.status!=="completed"&&o.status!=="cancelled")?' <button class="danger sm" onclick="supplyCancel('+o.id+',\\''+esc(o.code)+'\\')">Anulează</button>':'')+'</td></tr>';
+        +((o.status!=="completed"&&o.status!=="cancelled"&&!o.reception)?' <button class="danger sm" onclick="supplyCancel('+o.id+',\\''+esc(o.code)+'\\')">Anulează</button>':'')+'</td></tr>';
     }).join("");
     el("psup").innerHTML='<table><thead><tr><th>Cod</th><th>Status</th><th class="right">Cant.</th><th>Sosire</th><th>Creată</th><th></th></tr></thead><tbody>'
       +(rows||'<tr><td colspan=6 class="muted center">Nicio comandă de aprovizionare încă.</td></tr>')+'</tbody></table>';
@@ -991,7 +1003,7 @@ function supplyNew(){
       + '<button class="sm" onclick="supAddNew()">Adaugă</button></div>'
       + '<div id="sup_lines" style="margin-top:14px"></div>'
       + '<button style="width:100%;margin-top:14px" onclick="supplySubmit()">Trimite aprovizionarea</button>'
-    + '</div></div>');
+    + '</div></div>'); pgShow("supply_new");
   supRenderLines();
   api("GET","/api/portal/products").then(function(d){
     pProducts=d.products||[];
@@ -1018,7 +1030,7 @@ window.supAddNew = function(){
 };
 window.supRemoveLine = function(i){ supLines.splice(i,1); supRenderLines(); };
 function supRenderLines(){
-  var c=el("sup_lines"); if(!c) return;
+  var c=el("sup_lines"); if(!c) return; pgRender();
   if(!supLines.length){ c.innerHTML='<div class="muted" style="padding:8px 0">Niciun produs adăugat.</div>'; return; }
   c.innerHTML='<table><thead><tr><th>Produs</th><th class="right">Cant.</th><th></th></tr></thead><tbody>'
     + supLines.map(function(l,i){ return '<tr><td>'+esc(l.name)+(l.new_name?' <span class="pill warn" style="font-size:10px">nou</span>':'')+'</td><td class="right">'+esc(l.quantity)+'</td><td class="right"><button class="danger sm" onclick="supRemoveLine('+i+')">✕</button></td></tr>'; }).join("")
@@ -1042,7 +1054,7 @@ window.supplyView = function(id){
       ? '<table><thead><tr><th>Produs</th><th class="right">Anunțat</th><th class="right">Recepționat</th></tr></thead><tbody>'+lines+newRows+'</tbody></table>'
       : '<div class="muted center">Fără produse</div>';
     modal("Aprovizionare "+esc(o.code),
-      '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span>'+pSupStatusPill(o.status)+'</span><span class="muted">creată '+esc(String(o.created_at).slice(0,16))+'</span></div>'
+      '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span>'+pSupStatusPill(o.status,o.reception)+'</span><span class="muted">creată '+esc(String(o.created_at).slice(0,16))+'</span></div>'
       +'<div class="card" style="padding:12px;margin-bottom:12px;background:var(--panel-2)">'
         +(o.origin?'<div>🚚 De unde vine: <b>'+esc(o.origin)+'</b></div>':'')
         +(o.sender_contact?'<div>👤 Contact expeditor: <b>'+esc(o.sender_contact)+'</b></div>':'')
@@ -1052,7 +1064,7 @@ window.supplyView = function(id){
         +(o.note?'<div style="margin-top:4px">📝 '+esc(o.note)+'</div>':'')
         +((!o.origin&&!o.sender_contact&&!o.awb&&!o.expected_date&&!o.note&&!o.completed_at)?'<div class="muted">Fără detalii suplimentare.</div>':'')+'</div>'
       +tbl
-      +((o.status!=="completed"&&o.status!=="cancelled")?'<div class="row" style="margin-top:14px"><button class="danger" onclick="supplyCancel('+o.id+',\\''+esc(o.code)+'\\')">Anulează comanda</button></div>':''),
+      +((o.status!=="completed"&&o.status!=="cancelled"&&!o.reception)?'<div class="row" style="margin-top:14px"><button class="danger" onclick="supplyCancel('+o.id+',\\''+esc(o.code)+'\\')">Anulează comanda</button></div>':''),
       function(){ closeModal(); });
     var sv=el("modalSave"); if(sv){ sv.textContent="Închide"; sv.className=""; sv.style.display=""; }
   }).catch(function(e){ toast(e.message,"bad"); });
@@ -1063,6 +1075,103 @@ window.supplyCancel = function(id, code){
     function(){ api("POST","/api/portal/supply/"+id+"/cancel",{}).then(function(){ closeModal(); toast("Anulată"); pgo("supply"); }).catch(function(e){ toast(e.message,"bad"); }); });
   var sv=el("modalSave"); if(sv){ sv.textContent="Da, anulează"; sv.className="danger"; sv.style.display=""; }
 };
+
+/* ---------------- Paletel, ghidul clientului ---------------- */
+/* Vorbește doar din datele clientului autentificat (aceleași endpoint-uri de portal). Fără prețuri, termene promise sau date interne. */
+var PG_HOW=[
+  {t:"Trimit marfă la depozit", go:"supplyNew()", s:["Deschide „Aprovizionare” și apasă „Aprovizionare nouă”.","Adaugă produsele și cantitățile. Dacă un produs nu e în listă, scrie-i numele la „produs nou”. Codul de bare se poate pune la recepție.","Completează de unde vine marfa, avizul sau AWB-ul și data estimată de sosire.","Scrie la observații câte bucăți sunt într-o cutie. Ne ajută la numărat.","Apasă „Trimite aprovizionarea”. Stocul crește după ce primim și numărăm marfa."]},
+  {t:"Trimit o comandă unui client de-al meu", go:"portalOrderNew()", s:["Deschide „Comenzile mele” și apasă „Comandă nouă”.","Completează numele și adresa destinatarului. Sunt obligatorii. Pune și telefonul, pentru livrare.","Adaugă produsele și cantitățile, în limita stocului disponibil.","Apasă „Trimite comanda”. Din acel moment marfa e rezervată."]},
+  {t:"Ce înseamnă cifrele din stoc", go:"pgo('stock')", s:["„În stoc” este tot ce ai acum în depozit.","„Rezervat” este marfa din comenzile tale care încă nu au plecat.","„Disponibil” este ce mai poți comanda: stocul minus rezervatul.","„Prag” este nivelul sub care te anunțăm că se termină produsul."]},
+  {t:"Urmăresc marfa trimisă la depozit", go:"pgo('supply')", s:["„Anunțată”: știm de ea și o așteptăm.","„În recepție”: a ajuns și o numărăm sau o așezăm.","„Recepționată”: a intrat în stocul tău.","Apasă „Vezi” ca să compari ce ai anunțat cu ce am primit."]},
+  {t:"Urmăresc o comandă", go:"pgo('orders')", s:["„În așteptare”: am primit comanda.","„Pregătită”: marfa e pusă deoparte și așteaptă plecarea.","„Expediată”: a plecat din depozit.","Apasă pe comandă ca să vezi produsele și destinatarul."]},
+  {t:"Anulez ceva", go:"pgo('orders')", s:["O comandă se poate anula până la expediere: apasă pe ea, apoi „Anulează comanda”. Marfa rezervată devine din nou disponibilă.","O aprovizionare se poate anula până începe recepția, din pagina „Aprovizionare”."]},
+  {t:"Scot un raport", go:"pgo('orders')", s:["Pentru comenzi: în „Comenzile mele” alege perioada, apoi „Export CSV” sau „Raport PDF”.","Pentru stoc: în „Stocul meu” apasă „Export CSV”.","Pentru intrări și ieșiri: vezi pagina „Mișcări”."]}
+];
+var pgPage="", pgData=null, pgSeq=0;
+function pgOn(){ return localStorage.getItem("wms_pghid")!=="0"; }
+function pgN(n,one,many){ var r=n%100; return n+(n===1?" "+one:((n===0||(r>0&&r<20))?" ":" de ")+many); }
+function pgDate(s){ var p=String(s||"").slice(0,10).split("-"); return p.length===3?p[2]+"."+p[1]+"."+p[0]:""; }
+/* Se apelează la fiecare pagină din portal. */
+function pgShow(page){
+  pgPage=page; pgRender();
+  var my=++pgSeq;
+  Promise.all([api("GET","/api/portal/summary"),api("GET","/api/portal/supply"),api("GET","/api/portal/orders")]).then(function(a){
+    if(my!==pgSeq) return;
+    pgData={sum:a[0].summary||{}, supply:a[1].orders||[], orders:a[2].orders||[]}; pgRender();
+  }).catch(function(){});
+}
+/* Ce e nou în contul clientului, de la cel mai important. */
+function pgNews(d){
+  var n=[], today=pYmd(new Date()), recent=pYmd(new Date(Date.now()-14*864e5));
+  d.supply.forEach(function(o){
+    if(o.status==="completed" && (o.missing>0||o.extra>0) && String(o.completed_at||"").slice(0,10)>=recent)
+      n.push({p:"arata",t:o.code+" a fost recepționată cu diferențe: "+[o.missing>0?(o.missing===1?"lipsește 1 bucată":"lipsesc "+pgN(o.missing,"bucată","bucăți")):"",o.extra>0?pgN(o.extra,"bucată","bucăți")+" în plus":""].filter(Boolean).join(", ")+".",b:"Vezi diferențele",go:"supplyView("+o.id+")"});
+  });
+  d.supply.forEach(function(o){
+    if(o.reception) n.push({p:"gata",t:"Marfa ta din "+o.code+" a ajuns. "+(o.reception==="counting"?"O numărăm acum.":"Am numărat-o și o așezăm în depozit."),b:"Vezi trimiterea",go:"supplyView("+o.id+")"});
+  });
+  var low=Number(d.sum.low_stock||0);
+  if(low>0) n.push({p:"arata",t:(low===1?"Un produs este":pgN(low,"produs","produse")+" sunt")+" sub pragul de stoc.",b:"Anunță marfă nouă",go:"supplyNew()"});
+  d.supply.forEach(function(o){
+    if(o.status!=="completed"&&o.status!=="cancelled"&&!o.reception&&o.expected_date&&o.expected_date<today)
+      n.push({p:"arata",t:o.code+" era așteptată pe "+pgDate(o.expected_date)+" și încă nu am recepționat-o.",b:"Vezi trimiterea",go:"supplyView("+o.id+")"});
+  });
+  var pr=d.orders.filter(function(o){return o.status==="prepared";}).length, wt=d.orders.filter(function(o){return o.status==="confirmed";}).length;
+  if(pr||wt) n.push({p:"salut",t:[pr?(pgN(pr,"comandă pregătită","comenzi pregătite")+" de plecare"):"",wt?(pgN(wt,"comandă","comenzi")+" în așteptare"):""].filter(Boolean).join(" și ")+".",b:"Vezi comenzile",go:"pgo('orders')"});
+  return n;
+}
+function pgNow(){
+  var d=pgData, p=pgPage;
+  if(p==="supply_new"){
+    if(!supLines.length) return [{p:"arata",t:"Începe cu produsele pe care le trimiți. Dacă unul nu e în listă, scrie-i numele la „produs nou”."}];
+    if(!(el("sup_date")&&el("sup_date").value)) return [{p:"arata",t:"Bun. Pune și data estimată de sosire și avizul, dacă le ai, ca să știm la ce să ne așteptăm."}];
+    return [{p:"gata",t:"Verifică lista și apasă „Trimite aprovizionarea”. Stocul crește după ce primim și numărăm marfa."}];
+  }
+  if(p==="order_new"){
+    var over=porderLines.filter(function(l){return l.quantity>l.avail;})[0];
+    if(over) return [{p:"arata",t:"La „"+over.name+"” ai cerut "+over.quantity+", dar disponibil este "+Math.max(0,over.avail)+". Verifică cantitatea."}];
+    if(!(el("o_rname")&&el("o_rname").value.trim())||!el("o_raddr").value.trim()) return [{p:"arata",t:"Cui trimitem marfa? Completează numele și adresa destinatarului."}];
+    if(!porderLines.length) return [{p:"arata",t:"Acum alege produsele și cantitatea, apoi apasă „Adaugă”."}];
+    return [{p:"gata",t:"Totul e completat. Verifică adresa și apasă „Trimite comanda”."}];
+  }
+  if(p==="pallets") return [{p:"salut",t:"Aici vezi pe ce palet sau colet stă marfa ta, cu lotul, avizul și data recepției."}];
+  if(p==="movements") return [{p:"salut",t:"Fiecare intrare și ieșire a mărfii tale. Verde cu plus a intrat, roșu cu minus a ieșit."}];
+  if(!d) return null;
+  if(p==="supply"){
+    var n=pgNews(d).filter(function(x){return x.go.indexOf("supplyView")===0;}); if(n.length) return n;
+    var w=d.supply.filter(function(o){return o.status!=="completed"&&o.status!=="cancelled";}).length;
+    return w?[{p:"salut",t:"Așteptăm "+(w===1?"o trimitere anunțată":pgN(w,"trimitere","trimiteri")+" anunțate")+" de tine. O poți anula până începem recepția."}]
+      :[{p:"arata",t:"Trimiți marfă la depozit? Anunț-o aici, ca să știm ce primim.",b:"Anunță marfă",go:"supplyNew()"}];
+  }
+  if(p==="orders"){
+    var o=pgNews(d).filter(function(x){return x.go==="pgo('orders')";})[0], one=d.orders.filter(function(x){return x.status==="prepared"||x.status==="confirmed";}).length===1;
+    if(o) return [{p:"salut",t:"Ai "+o.t+" Până la expediere "+(one?"o poți anula: apasă pe ea.":"le poți anula: apasă pe comandă.")}];
+    return Number(d.sum.units||0)>0?[{p:"arata",t:"Vrei să trimitem marfă unui client de-al tău? Fă o comandă nouă.",b:"Comandă nouă",go:"portalOrderNew()"}]
+      :[{p:"salut",t:"Ca să faci o comandă ai nevoie de marfă în depozit. Întâi anunță ce ne trimiți.",b:"Anunță marfă",go:"supplyNew()"}];
+  }
+  var news=pgNews(d);
+  if(!Number(d.sum.units||0)&&!d.supply.length) return [{p:"salut",t:"Bun venit! Sunt Paletel. Spune-ne ce marfă ne trimiți, iar după recepție o vezi aici, în stocul tău.",b:"Anunță marfă",go:"supplyNew()"}];
+  return news.length?news:[{p:"gata",t:"Totul e în regulă. Ai "+pgN(Number(d.sum.units||0),"bucată","bucăți")+" în depozit și nimic urgent.",b:"Ce înseamnă cifrele?",go:"pgHow(2)"}];
+}
+function pgImg(p,w){ return '<img src="/assets/ghid-'+p+'.png" alt="" width="'+w+'">'; }
+function pgRender(){
+  var m=el("main"), tb=m&&m.querySelector(".topbar"); if(!tb) return;
+  var h=el("pghid"); if(!h){ h=document.createElement("div"); h.id="pghid"; tb.parentNode.insertBefore(h,tb.nextSibling); }
+  var g=pgOn()?pgNow():null, html="";
+  if(g&&g.length) html='<div class="pg"><button class="pgm" aria-label="Întreabă-l pe Paletel" onclick="pgHelp()">'+pgImg(g[0].p,92)+'</button><div class="pgb" aria-live="polite">'
+    +g.slice(0,3).map(function(x){ return '<div class="pgl"><span>'+esc(x.t)+'</span>'+(x.b?'<button class="ghost sm" onclick="'+x.go+'">'+esc(x.b)+'</button>':'')+'</div>'; }).join("")+'</div></div>';
+  if(h._h!==html){ h._h=html; h.innerHTML=html; }
+}
+document.addEventListener("input",function(e){ if((pgPage==="order_new"||pgPage==="supply_new")&&e.target.closest&&e.target.closest("#main")) pgRender(); });
+function pgModal(title,html){ modal(title,html,function(){ closeModal(); }); var s=el("modalSave"); s.textContent="Închide"; s.className="ghost"; var g=s.previousElementSibling; if(g) g.style.display="none"; }
+window.pgHelp=function(){
+  pgModal("Cu ce te ajut?",'<div class="row" style="flex-wrap:nowrap;align-items:center;margin-bottom:12px">'+pgImg("salut",84)+'<div class="muted">Sunt Paletel. Îți spun ce se întâmplă cu marfa ta și cum folosești portalul.</div></div>'
+    +'<div class="pgq">'+PG_HOW.map(function(h,i){ return '<button class="ghost" onclick="pgHow('+i+')">'+esc(h.t)+'</button>'; }).join("")+'</div>'
+    +'<button class="ghost sm" style="margin-top:12px" onclick="pgToggle()">'+(pgOn()?"Ascunde sfaturile din pagini":"Arată sfaturile în pagini")+'</button>');
+};
+window.pgHow=function(i){ var h=PG_HOW[i];
+  pgModal(h.t,'<ol class="pgs">'+h.s.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol><div class="row"><button onclick="closeModal();'+h.go+'">Deschide pagina</button><button class="ghost" onclick="pgHelp()">Alte întrebări</button></div>'); };
+window.pgToggle=function(){ localStorage.setItem("wms_pghid",pgOn()?"0":"1"); closeModal(); pgRender(); toast(pgOn()?"Paletel îți dă din nou sfaturi":"Îl găsești pe Paletel jos, în colț"); };
 
 /* ---------------- App shell ---------------- */
 var NAV = [
@@ -1227,7 +1336,7 @@ window.showPresence = function(){
   modal("🟢 Persoane online ("+(presenceInfo.count||0)+")", body, function(){ closeModal(); });
   var s=document.getElementById("modalSave"); if(s) s.textContent="Închide";
 };
-function topbar(title, right){ return '<div class="topbar"><h1>'+esc(title)+'</h1><div class="row"><span id="presTop" class="pres" title="'+esc(presNames())+'" onclick="showPresence()">'+presInner()+'</span>'+(right||"")+'</div></div>'; }
+function topbar(title, right){ return '<div class="topbar"><h1>'+esc(title)+'</h1><div class="row"><span id="presTop"'+(me&&me.kind==="client"?' hidden style="display:none"':'')+' class="pres" title="'+esc(presNames())+'" onclick="showPresence()">'+presInner()+'</span>'+(right||"")+'</div></div>'; }
 
 /* ---------------- Views ---------------- */
 var VIEWS = {};

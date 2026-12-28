@@ -182,8 +182,13 @@ export async function supplyList(request, env, ctx, user) {
            (SELECT COUNT(*) FROM order_lines WHERE order_id = o.id) AS line_count,
            (SELECT COUNT(*) FROM order_new_items WHERE order_id = o.id) AS new_count,
            (SELECT COALESCE(SUM(quantity),0) FROM order_lines WHERE order_id = o.id)
-             + (SELECT COALESCE(SUM(quantity),0) FROM order_new_items WHERE order_id = o.id) AS total_qty
-    FROM orders o
+             + (SELECT COALESCE(SUM(quantity),0) FROM order_new_items WHERE order_id = o.id) AS total_qty,
+           (SELECT status FROM receptions WHERE order_id = o.id AND status IN ('counting','palletizing')) AS reception,
+           -- diferențele față de ce a anunțat clientul, doar unde marfa a fost numărată efectiv
+           CASE WHEN d.order_id IS NULL THEN 0 ELSE (SELECT COALESCE(SUM(MAX(quantity - qty_done, 0)),0) FROM order_lines WHERE order_id = o.id)
+             + (SELECT COALESCE(SUM(quantity),0) FROM order_new_items WHERE order_id = o.id) END AS missing,
+           CASE WHEN d.order_id IS NULL THEN 0 ELSE (SELECT COALESCE(SUM(MAX(qty_done - quantity, 0)),0) FROM order_lines WHERE order_id = o.id) END AS extra
+    FROM orders o LEFT JOIN (SELECT DISTINCT order_id FROM receptions WHERE status = 'done') d ON d.order_id = o.id
     WHERE o.client_id = ? AND o.type = 'inbound'
     ORDER BY o.created_at DESC, o.id DESC`).bind(user.client_id).all();
   return json({ orders: results });
@@ -201,6 +206,7 @@ export async function supplyGet(request, env, ctx, user, params) {
     WHERE ol.order_id = ? ORDER BY ol.id`).bind(id).all();
   let new_items = [];
   try { const r = await env.DB.prepare('SELECT name, barcode, quantity FROM order_new_items WHERE order_id = ? ORDER BY id').bind(id).all(); new_items = r.results || []; } catch (e) {}
+  order.reception = (await activeForOrder(env, id)) ? 1 : null;
   return json({ order, lines, new_items });
 }
 
