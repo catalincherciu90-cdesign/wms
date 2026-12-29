@@ -140,6 +140,8 @@
   .lv button{width:46px;height:48px;padding:0;font-size:22px;background:#fff;color:var(--ink);box-shadow:2px 3px 7px rgba(108,114,178,.35)} .lv button.n{width:74px;font-size:20px;font-weight:800;background:#e6e9f7;box-shadow:var(--in);border:1.5px solid #a3a7d0} .lv button.n.on{border:2px solid var(--acc)}
   .pk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;border-radius:16px} .pk button{background:#e6e9f7;box-shadow:var(--in);color:var(--ink);border-radius:18px;padding:13px 12px;text-align:left;font-size:13.5px;font-weight:600;line-height:1.3;display:flex;flex-direction:column;justify-content:space-between} .pk b{display:block;font-size:28px;font-weight:800;margin-top:6px}
   .seg{display:flex;gap:8px} .seg button{flex:1;background:var(--panel);color:var(--ink);box-shadow:var(--up)} .seg .on{background:var(--dark);color:#fff;box-shadow:none}
+  /* butonul principal stă mereu deasupra barei de jos; lista trece pe sub el */
+  .stk{position:sticky;bottom:98px;z-index:3;margin:0 -16px;padding:14px 16px 6px;background:linear-gradient(rgba(223,226,242,0),#dfe2f2 16px)} .stk:after{content:"";position:absolute;left:0;right:0;top:100%;height:64px;background:#dfe2f2} .stk .big{margin-top:0}
   /* meniul lui Paletel: bulă de chat cu vârful spre el; ecranul din spate rămâne vizibil */
   #sheet.pop{background:none} #sheet.pop .pw{position:absolute;left:12px;right:12px;max-width:400px;margin:0 auto;filter:drop-shadow(0 10px 24px rgba(20,20,60,.42));animation:popin .16s ease-out} #sheet.pop .pw:after{content:"";position:absolute;left:var(--tl);top:-9px;width:22px;height:22px;background:#fff;border-radius:6px 0 0 0;transform:rotate(45deg)} #sheet.pop .pw.dn:after{top:auto;bottom:-9px;border-radius:0 0 6px 0}
   #sheet.pop .sb{position:relative;z-index:1;background:#fff;border-radius:24px;padding:14px 16px 12px;max-height:var(--mh)} #sheet.pop .sb h2{padding-right:44px} #sheet.pop .px{position:absolute;right:6px;top:6px;z-index:2;width:44px;height:44px;padding:0;background:none;box-shadow:none;color:var(--muted);font-size:19px}
@@ -505,7 +507,7 @@ window.ordIntro=function(id){
     h.innerHTML=steps(1)+'<div class="card" style="margin-top:0"><div class="muted">'+esc(o.client_name||o.partner_name||"")+'</div><div class="big-num">'+esc(o.code)+'</div>'
       +'<div class="op-hint">'+[o.expected_date?("Sosire "+dRo(o.expected_date)):"",o.awb?("Aviz "+o.awb):"",o.origin,o.sender_contact].filter(Boolean).map(esc).join(" · ")+'</div></div>'
       +'<div class="sech">Ce a anunțat clientul</div><div class="card" style="padding:4px 16px">'+rows+'</div>'
-      +'<button class="big lime" onclick="recStart('+o.id+')">Începe numărarea</button>';
+      +'<div class="stk"><button class="big lime" onclick="recStart('+o.id+')">Începe numărarea</button></div>';
   }).catch(function(e){ oops(e); renderHome(); });
 };
 window.recStart=function(orderId){ once(function(){ return api("POST","/api/receptions",orderId?{order_id:orderId}:{}); }).then(function(d){ if(d) recShow(d); }).catch(quiet); };
