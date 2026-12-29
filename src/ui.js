@@ -231,6 +231,10 @@ export function renderUI() {
   .pgl{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:8px 0;font-size:14.5px;line-height:1.4} .pgl span{flex:1 1 200px} .pgl+.pgl{border-top:1px solid #cfdefc}
   .pgl button.ghost{background:#fff}
   .pgfab{position:fixed;right:18px;bottom:18px;z-index:29;width:60px;height:60px;border-radius:50%;padding:0;overflow:hidden;background:#fff;border:2px solid #fff;box-shadow:0 8px 24px -6px rgba(20,30,60,.4)} .pgfab img{width:100%;display:block}
+  /* în admin Paletel stă întreg și liber, fără cerc */
+  .pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:88px;height:76px;right:14px;bottom:12px;border:none;border-radius:14px;background:none;box-shadow:none;overflow:visible} .pgfab.lib img{position:absolute;left:50%;bottom:-8px;width:112px;max-width:none;height:auto;transform:translateX(-52%);filter:drop-shadow(0 5px 7px rgba(20,30,60,.28));transition:transform .18s} .pgfab.lib:hover img{transform:translateX(-52%) scale(1.06)} .pgfab.lib:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+  @media(max-width:860px){.pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:66px;height:58px;right:8px;bottom:8px} .pgfab.lib img{width:84px;bottom:-6px}}
+  @media(prefers-reduced-motion:reduce){.pgfab.lib img{transition:none}}
   main{padding-bottom:92px!important}
   .pgon .toast{bottom:auto;top:14px} .pgon .pgfab{display:none} .pgon main{padding-bottom:300px!important}
   .pgt{outline:3px solid var(--brand)!important;outline-offset:3px;border-radius:10px;animation:pgring 1.6s infinite}
@@ -308,7 +312,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v174";
+var APP_VERSION = "v175";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -1452,7 +1456,7 @@ function renderApp(){
 function ensureBot(){
   if(document.getElementById("botpanel")) return;
   var w=document.createElement("div");
-  w.innerHTML='<button class="pgfab" onclick="pgHelp()" title="Ai nevoie de ajutor?" aria-label="Paletel, asistentul">'+'<img src="/assets/ghid-fata.png" alt=""></button>'
+  w.innerHTML='<button class="pgfab lib" onclick="pgHelp()" title="Ai nevoie de ajutor?" aria-label="Paletel, asistentul"><img src="/assets/'+(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches?'ghid-salut.png':'paletel-salut.webp')+'" alt="" onerror="this.onerror=null;this.src=\\'/assets/ghid-salut.png\\'"></button>'
     + '<div class="botpanel" id="botpanel">'
     + '<div class="bothead"><span>Întreabă-l pe Paletel</span><button onclick="botToggle()" style="background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer" aria-label="Închide">✕</button></div>'
     + '<div class="botbody" id="botbody"></div>'
