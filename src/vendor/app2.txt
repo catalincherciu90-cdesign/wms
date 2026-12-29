@@ -27,7 +27,7 @@
   header .wv{position:absolute;left:0;top:59px;width:100%;height:17px;display:block;pointer-events:none}
   header .back,header .hb{width:42px;height:42px;border-radius:14px;padding:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:25px;line-height:1;background:#33336a;color:#fff;box-shadow:inset 1px 1px 0 rgba(160,164,255,.35)}
   header h1{font-size:19px;margin:0;flex:1;font-weight:700;letter-spacing:-.01em;min-width:0;line-height:1.15}
-  header .ghid{width:64px;height:54px;border-radius:14px;background:none;padding:0;flex:0 0 auto;box-shadow:none;position:relative} header .ghid img{position:absolute;left:50%;bottom:-2px;width:72px;height:auto;transform:translateX(-52%)} header .ghid img.fx{width:56px;bottom:1px;transform:translateX(-50%)}
+  header .ghid{width:64px;height:54px;border-radius:14px;background:none;padding:0;flex:0 0 auto;box-shadow:none;position:relative} header .ghid img{position:absolute;left:50%;bottom:-2px;width:72px;height:auto;transform:translateX(-52%)} header .ghid img.pgw{animation:pgwalk 4.288s ease-in-out} @keyframes pgwalk{45%,55%{translate:-7px 0}} header .ghid img.fx{width:56px;bottom:1px;transform:translateX(-50%)}
   header.rt{justify-content:space-between;height:66px} header.rt .hb{background:none;box-shadow:none;position:relative} header.rt .hb:first-of-type svg{fill:currentColor} header.rt .bump{position:absolute;left:0;top:0;width:100%;height:66px;display:block;pointer-events:none} header.rt .ghid{position:absolute;left:50%;margin-left:-32px;top:10px}
   header.lt{background:#e3e6f4;color:var(--ink)} header.lt .hb{color:var(--ink)}
   main{flex:1;padding:24px 16px 128px} .rt+main{padding-top:12px}
@@ -877,8 +877,25 @@ function gPose(g){
 /* Un minut fără nicio atingere sau scanare: adoarme. Prima atingere îl trezește. */
 var gzT=0;
 function gNap(on){ var i=document.querySelector("#guide .gd img"); window._gz=on; if(!i||gCalm||i.classList.contains("fx")) return; var p=on?"somn":(i.getAttribute("data-w")||i.getAttribute("data-p")); if(i.getAttribute("data-p")===p) return; if(on) i.setAttribute("data-w",i.getAttribute("data-p")); i.setAttribute("data-p",p); i.src="/assets/paletel-"+p+".webp"; }
-function gWake(){ clearTimeout(gzT); gzT=setTimeout(function(){ gNap(true); },60000); if(window._gz) gNap(false); }
+function gWake(){ window._ga=Date.now(); clearTimeout(gzT); gzT=setTimeout(function(){ gNap(true); },60000); if(window._gz) gNap(false); }
 ["pointerdown","keydown","scroll"].forEach(function(e){ window.addEventListener(e,gWake,{passive:true,capture:true}); }); gWake();
+/* Paletel din antet își face de lucru cât nu-l folosește nimeni (ca în admin); adoarme odată cu cel de la indicații.
+   Timpii sunt bucle întregi din fiecare animație. */
+var GHI={l:[["cauta",7304],["cutie",4686],["merge",4288],["lista",5824],["scan",4648]],k:0,end:0,i:null};
+function ghPose(p,ms){ var i=GHI.i, m=new Image(); GHI.p=p; GHI.end=Date.now()+ms;
+  m.onload=function(){ if(GHI.i!==i||GHI.p!==p||i.classList.contains("fx")) return; i.src=m.src; i.setAttribute("data-p",p); i.classList.toggle("pgw",p==="merge"); }; m.src="/assets/paletel-"+p+".webp"; }
+function ghIdle(){
+  var i=document.querySelector("header .ghid img"), n=Date.now(), g, x; if(!i||document.hidden||i.classList.contains("fx")) return;
+  if(GHI.i!==i){ GHI.i=i; GHI.p="salut"; GHI.end=n+5976; return; } // ecran nou: întâi salută
+  if(el("sheet").classList.contains("pop")){ if(GHI.p!=="arata") ghPose("arata",0); return; }
+  if(n-window._ga>60000){ if(GHI.p!=="somn") ghPose("somn",0); return; }
+  if(GHI.p==="somn"||GHI.p==="arata"){ ghPose("salut",5976); return; }
+  if(n<GHI.end) return;
+  if(GHI.p!=="salut"){ ghPose("salut",7968); return; }
+  g=document.querySelector("#guide .gd img"); x=GHI.l[GHI.k++%GHI.l.length]; if(g&&g.getAttribute("data-p")===x[0]) x=GHI.l[GHI.k++%GHI.l.length]; // nu fac amândoi același lucru
+  ghPose(x[0],x[1]);
+}
+if(!gCalm) setInterval(ghIdle,300);
 /* după ce s-a deschis aplicația, aduc pe rând și celelalte mișcări, ca să nu clipească la schimbarea ecranului */
 function gLoad(){ var L=["cauta","scan","cutie","merge","lista","arata","gata","salut","somn"], k=[]; if(gCalm||window._gl) return; window._gl=k;
   (function n(){ var p=L.shift(), i; if(!p) return; i=new Image(); i.onload=n; i.onerror=function(){}; i.src="/assets/paletel-"+p+".webp"; k.push(i); })(); }
