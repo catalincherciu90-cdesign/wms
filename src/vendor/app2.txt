@@ -27,9 +27,9 @@
   header .wv{position:absolute;left:0;top:59px;width:100%;height:17px;display:block;pointer-events:none}
   header .back,header .hb{width:42px;height:42px;border-radius:14px;padding:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:25px;line-height:1;background:#33336a;color:#fff;box-shadow:inset 1px 1px 0 rgba(160,164,255,.35)}
   header h1{font-size:19px;margin:0;flex:1;font-weight:700;letter-spacing:-.01em;min-width:0;line-height:1.15}
-  header .ghid{width:64px;height:54px;border-radius:14px;background:none;padding:0;flex:0 0 auto;box-shadow:none;position:relative} header .ghid img{position:absolute;left:50%;bottom:-2px;width:72px;height:auto;transform:translateX(-52%);filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))} header .ghid img.fx{width:56px;bottom:1px;transform:translateX(-50%)}
+  header .ghid{width:64px;height:54px;border-radius:14px;background:none;padding:0;flex:0 0 auto;box-shadow:none;position:relative} header .ghid img{position:absolute;left:50%;bottom:-2px;width:72px;height:auto;transform:translateX(-52%)} header .ghid img.fx{width:56px;bottom:1px;transform:translateX(-50%)}
   header.rt{justify-content:space-between;height:66px} header.rt .hb{background:none;box-shadow:none;position:relative} header.rt .hb:first-of-type svg{fill:currentColor} header.rt .bump{position:absolute;left:0;top:0;width:100%;height:66px;display:block;pointer-events:none} header.rt .ghid{position:absolute;left:50%;margin-left:-32px;top:10px}
-  header.lt{background:#e3e6f4;color:var(--ink)} header.lt .hb{color:var(--ink)} header.lt .ghid img{filter:drop-shadow(0 3px 4px rgba(90,96,165,.35))}
+  header.lt{background:#e3e6f4;color:var(--ink)} header.lt .hb{color:var(--ink)}
   main{flex:1;padding:24px 16px 128px} .rt+main{padding-top:12px}
   /* butoane */
   button{font-family:inherit;border:none;border-radius:14px;background:var(--dark);color:#fff;font-size:15px;font-weight:600;padding:10px 14px}

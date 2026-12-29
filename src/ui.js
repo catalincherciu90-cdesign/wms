@@ -232,8 +232,9 @@ export function renderUI() {
   .pgl button.ghost{background:#fff}
   .pgfab{position:fixed;right:18px;bottom:18px;z-index:29;width:60px;height:60px;border-radius:50%;padding:0;overflow:hidden;background:#fff;border:2px solid #fff;box-shadow:0 8px 24px -6px rgba(20,30,60,.4)} .pgfab img{width:100%;display:block}
   /* Paletel stă întreg și liber, fără cerc (admin și portal) */
-  .pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:88px;height:76px;right:14px;bottom:12px;border:none;border-radius:14px;background:none;box-shadow:none;overflow:visible} .pgfab.lib img{position:absolute;left:50%;bottom:-8px;width:112px;max-width:none;height:auto;transform:translateX(-52%);filter:drop-shadow(0 5px 7px rgba(20,30,60,.28));transition:transform .18s} .pgfab.lib:hover img{transform:translateX(-52%) scale(1.06)} .pgfab.lib:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-  @media(max-width:860px){.pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:66px;height:58px;right:8px;bottom:8px} .pgfab.lib img{width:84px;bottom:-6px}}
+  .pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:88px;height:76px;right:14px;bottom:12px;border:none;border-radius:14px;background:none;box-shadow:none;overflow:visible} .pgfab.lib img{position:absolute;left:50%;bottom:-8px;width:112px;max-width:none;height:auto;transform:translateX(-52%);transition:transform .18s} .pgfab.lib:before{content:"";position:absolute;left:50%;bottom:-5px;width:78px;height:13px;margin-left:-40px;background:radial-gradient(closest-side,rgba(20,30,60,.34),rgba(20,30,60,0))} .pgfab.lib:hover img{transform:translateX(-52%) scale(1.06)} .pgfab.lib:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+  @media(max-width:860px){.pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:66px;height:58px;right:8px;bottom:8px} .pgfab.lib img{width:84px;bottom:-6px} .pgfab.lib:before{width:60px;height:10px;margin-left:-31px;bottom:-4px}}
+  .pgfab.lib img.pgw,.pgfab.lib:has(img.pgw):before{animation:pgwalk 4.288s ease-in-out} @keyframes pgwalk{45%,55%{translate:-44px 0}} @media(max-width:860px){@keyframes pgwalk{45%,55%{translate:-22px 0}}}
   @media(prefers-reduced-motion:reduce){.pgfab.lib img{transition:none}}
   /* meniul lui Paletel: bulă de chat lângă el, pagina rămâne vizibilă */
   .modal-bg.pgpop{inset:auto;right:18px;bottom:104px;width:370px;max-width:calc(100vw - 24px);padding:0;display:block;background:none;backdrop-filter:none;filter:drop-shadow(0 14px 30px rgba(20,30,60,.28));animation:pgin .16s ease-out}
@@ -324,7 +325,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v176";
+var APP_VERSION = "v177";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -1188,6 +1189,28 @@ function pgNow(){
   return news.length?news:[{p:"gata",t:"Totul e în regulă. Ai "+pgN(Number(d.sum.units||0),"bucată","bucăți")+" în depozit și nimic urgent.",b:"Ce înseamnă cifrele?",go:"pgHow(0)"}];
 }
 function pgFig(){ return '<img src="/assets/'+(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches?'ghid-salut.png':'paletel-salut.webp')+'" alt="" onerror="this.onerror=null;this.src=\\'/assets/ghid-salut.png\\'">'; }
+/* Cât stă în colț și nu-l folosește nimeni, Paletel își face de lucru; după 2 minute fără nicio mișcare adoarme.
+   Timpii sunt bucle întregi din fiecare animație, ca să nu se taie la mijloc. */
+var PGI={l:[["cauta",7304],["cutie",4686],["merge",4288],["lista",5824],["scan",4648]],k:0,p:"salut",end:0,act:Date.now()};
+function pgPose(p,ms){
+  PGI.p=p; PGI.end=Date.now()+ms;
+  var m=new Image(); m.onload=function(){ var i=document.querySelector(".pgfab.lib img"); if(!i||PGI.p!==p) return; i.src=m.src; i.setAttribute("data-p",p); i.classList.toggle("pgw",p==="merge"); };
+  m.src="/assets/paletel-"+p+".webp";
+}
+function pgIdle(){
+  var i=document.querySelector(".pgfab.lib img"), n=Date.now(), b=el("botpanel"); if(!i||document.hidden||document.body.classList.contains("pgon")) return;
+  if(!i.hasAttribute("data-p")){ i.setAttribute("data-p","salut"); PGI.p="salut"; PGI.end=n+5976; return; } // abia a apărut: întâi salută
+  if(pgPop()||(b&&b.classList.contains("open"))){ if(PGI.p!=="arata") pgPose("arata",0); return; } // e folosit: arată spre meniu
+  if(n-PGI.act>120000){ if(PGI.p!=="somn") pgPose("somn",0); return; }
+  if(PGI.p==="somn"||PGI.p==="arata"){ pgPose("salut",5976); return; }
+  if(n<PGI.end) return;
+  if(PGI.p!=="salut"){ pgPose("salut",7968); return; }
+  var x=PGI.l[PGI.k++%PGI.l.length]; pgPose(x[0],x[1]);
+}
+if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){
+  setInterval(pgIdle,250);
+  ["pointermove","pointerdown","keydown","wheel","touchstart"].forEach(function(e){ window.addEventListener(e,function(){ PGI.act=Date.now(); },{passive:true,capture:true}); });
+}
 function pgImg(p,w){ return '<img src="/assets/ghid-'+p+'.png" alt="" width="'+w+'">'; }
 function pgRender(){
   var m=el("main"), tb=m&&m.querySelector(".topbar"); if(!tb) return;
