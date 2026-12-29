@@ -27,9 +27,9 @@
   header .wv{position:absolute;left:0;top:59px;width:100%;height:17px;display:block;pointer-events:none}
   header .back,header .hb{width:42px;height:42px;border-radius:14px;padding:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:25px;line-height:1;background:#33336a;color:#fff;box-shadow:inset 1px 1px 0 rgba(160,164,255,.35)}
   header h1{font-size:19px;margin:0;flex:1;font-weight:700;letter-spacing:-.01em;min-width:0;line-height:1.15}
-  header .ghid{width:46px;height:46px;border-radius:50%;background:#e9ebf8;padding:0;overflow:hidden;flex:0 0 auto;box-shadow:0 0 0 3px #3c3c7a,0 4px 12px rgba(0,0,0,.35)}
-  header.rt{justify-content:space-between;height:66px} header.rt .hb{background:none;box-shadow:none;position:relative} header.rt .hb:first-of-type svg{fill:currentColor} header.rt .bump{position:absolute;left:0;top:0;width:100%;height:66px;display:block;pointer-events:none} header.rt .ghid{position:absolute;left:50%;margin-left:-23px;top:14px}
-  header.lt{background:#e3e6f4;color:var(--ink)} header.lt .hb{color:var(--ink)} header.lt .ghid{box-shadow:var(--up)}
+  header .ghid{width:64px;height:54px;border-radius:14px;background:none;padding:0;flex:0 0 auto;box-shadow:none;position:relative} header .ghid img{position:absolute;left:50%;bottom:-2px;width:72px;height:auto;transform:translateX(-52%);filter:drop-shadow(0 3px 5px rgba(0,0,0,.3))} header .ghid img.fx{width:56px;bottom:1px;transform:translateX(-50%)}
+  header.rt{justify-content:space-between;height:66px} header.rt .hb{background:none;box-shadow:none;position:relative} header.rt .hb:first-of-type svg{fill:currentColor} header.rt .bump{position:absolute;left:0;top:0;width:100%;height:66px;display:block;pointer-events:none} header.rt .ghid{position:absolute;left:50%;margin-left:-32px;top:10px}
+  header.lt{background:#e3e6f4;color:var(--ink)} header.lt .hb{color:var(--ink)} header.lt .ghid img{filter:drop-shadow(0 3px 4px rgba(90,96,165,.35))}
   main{flex:1;padding:24px 16px 128px} .rt+main{padding-top:12px}
   /* butoane */
   button{font-family:inherit;border:none;border-radius:14px;background:var(--dark);color:#fff;font-size:15px;font-weight:600;padding:10px 14px}
@@ -93,7 +93,7 @@
   /* primul ecran: zona închisă cu val */
   .dz{background:linear-gradient(180deg,#2a2a57,#24244b 45%,#151528);color:#fff;margin:-12px -16px 0;padding:8px 16px 0}
   .dz .hs{background:#1a1a35;border-color:#5a5c9e;box-shadow:inset 3px 4px 9px rgba(0,0,0,.5),inset -1px -1px 0 rgba(150,154,255,.3);color:#cdd0f5} .dz .hs input{color:#fff} .dz .hs ::placeholder{color:#b6b9e2} .dz .hs button{background:#33336a;color:#fff;box-shadow:none} .dz .hs:focus-within{border-color:#8f92ff}
-  .dz .gb{background:#3a3a78;color:#fff;box-shadow:none;font-size:14px;padding:9px 13px} .dz .gd img{width:92px;margin:-12px -4px -3px -9px} .dz .gd img.fx{width:56px;margin:0} .gimg{display:block;width:112px;margin:-16px -6px -4px -8px;flex:0 0 auto} .gimg.fx{width:78px;margin:0} .dz .card{color:var(--ink);box-shadow:none}
+  .dz .gb{background:#3a3a78;color:#fff;box-shadow:none;font-size:14px;padding:9px 13px} .dz .gd img{width:92px;margin:-12px -4px -3px -9px} .dz .gd img.fx{width:56px;margin:0} .dz .card{color:var(--ink);box-shadow:none}
   .wave{display:block;width:calc(100% + 32px);margin:-1px -16px 0;height:64px}
   .hrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:16px 16px 22px;scrollbar-width:none} .hrow::-webkit-scrollbar{display:none}
   .hero{flex:0 0 85%;scroll-snap-align:center;position:relative;background:linear-gradient(155deg,#44447f,#2c2c5b 45%,#20203f);border-radius:20px 44px 22px 22px;padding:15px 16px 16px;box-shadow:inset 0 2px 0 rgba(176,180,255,.85),inset -2px 0 0 rgba(150,154,255,.6),inset 1px 0 0 rgba(150,154,255,.3),0 0 24px rgba(110,112,255,.38)}
@@ -140,6 +140,11 @@
   .lv button{width:46px;height:48px;padding:0;font-size:22px;background:#fff;color:var(--ink);box-shadow:2px 3px 7px rgba(108,114,178,.35)} .lv button.n{width:74px;font-size:20px;font-weight:800;background:#e6e9f7;box-shadow:var(--in);border:1.5px solid #a3a7d0} .lv button.n.on{border:2px solid var(--acc)}
   .pk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;border-radius:16px} .pk button{background:#e6e9f7;box-shadow:var(--in);color:var(--ink);border-radius:18px;padding:13px 12px;text-align:left;font-size:13.5px;font-weight:600;line-height:1.3;display:flex;flex-direction:column;justify-content:space-between} .pk b{display:block;font-size:28px;font-weight:800;margin-top:6px}
   .seg{display:flex;gap:8px} .seg button{flex:1;background:var(--panel);color:var(--ink);box-shadow:var(--up)} .seg .on{background:var(--dark);color:#fff;box-shadow:none}
+  /* meniul lui Paletel: bulă de chat cu vârful spre el; ecranul din spate rămâne vizibil */
+  #sheet.pop{background:none} #sheet.pop .pw{position:absolute;left:12px;right:12px;max-width:400px;margin:0 auto;filter:drop-shadow(0 10px 24px rgba(20,20,60,.42));animation:popin .16s ease-out} #sheet.pop .pw:after{content:"";position:absolute;left:var(--tl);top:-9px;width:22px;height:22px;background:#fff;border-radius:6px 0 0 0;transform:rotate(45deg)} #sheet.pop .pw.dn:after{top:auto;bottom:-9px;border-radius:0 0 6px 0}
+  #sheet.pop .sb{position:relative;z-index:1;background:#fff;border-radius:24px;padding:14px 16px 12px;max-height:var(--mh)} #sheet.pop .sb h2{padding-right:44px} #sheet.pop .px{position:absolute;right:6px;top:6px;z-index:2;width:44px;height:44px;padding:0;background:none;box-shadow:none;color:var(--muted);font-size:19px}
+  #sheet.pop .sech{margin:14px 0 2px;font-size:14px;color:var(--muted)} #sheet.pop .it{padding:12px 0} #sheet.pop .sech+.it{border-top:none}
+  @keyframes popin{from{opacity:0;transform:translateY(-6px)}} @media(prefers-reduced-motion:reduce){#sheet.pop .pw{animation:none}}
   #sheet{position:fixed;inset:0;z-index:70;background:rgba(18,18,45,.6);display:none;align-items:flex-end} #sheet.open{display:flex}
   #sheet .sb{background:var(--bg);width:100%;max-height:92%;overflow:auto;border-radius:30px 30px 0 0;padding:20px 16px 22px} #sheet h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
   .npv{font-size:42px;font-weight:800;text-align:center;padding:4px 0 10px} .np{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px} .np button{background:var(--panel);color:var(--ink);box-shadow:var(--up);font-size:24px;height:58px;border-radius:20px} .np button.lime{background:var(--go);color:#fff;font-size:18px}
@@ -289,7 +294,7 @@ function shell(title, body, opts){
   if(_pick && opts.g!=="pick"){ var lk=_pick.id; pickStopHb(); _pick=null; api("POST","/api/orders/"+lk+"/unlock").catch(function(){}); } // ai plecat din comandă: o poate lua altcineva
   window._gtc={}; window._gk=""; if(opts.nav==="home"||opts.nav==="menu") window._gf=0;
   var back = opts.back ? '<button class="back" aria-label="Înapoi" onclick="'+opts.back+'">‹</button>' : '';
-  var who = me ? '<button class="ghid" aria-label="Ghidul aplicației" onclick="gHelp()">'+gPic("fata","",46)+'</button>' : '';
+  var who = me ? '<button class="ghid" aria-label="Ghidul aplicației" onclick="gHelp()">'+gPic("salut")+'</button>' : '';
   var nav=opts.nav||(window._gop==="orders"?"orders":"menu"); window._scr=opts.g||window._gop||(opts.nav==="home"||opts.nav==="menu"?opts.nav:""); window._gop="";
   if(opts.g) localStorage.setItem("wms_ghid_salut","1");
   if(body.indexOf('id="guide"')<0) body='<div id="guide"></div>'+body;
@@ -857,7 +862,6 @@ var gCalm=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").m
 function gStill(p){ return "/assets/ghid-"+(p==="fata"||p==="gata"||p==="salut"?p:"arata")+".png"; }
 function gPic(p,cls,w){ return '<img class="'+(cls||"")+(gCalm?" fx":"")+'" src="'+(gCalm?gStill(p):"/assets/paletel-"+p+".webp")+'" data-p="'+p+'" alt=""'+(w?' width="'+w+'" height="'+w+'"':'')+' onerror="gErr(this)">'; }
 window.gErr=function(i){ if(i.classList.contains("fx")) return; i.classList.add("fx"); i.src=gStill(i.getAttribute("data-p")); };
-function gImg(p){ return gPic(p,"gimg"); }
 /* Ce face Paletel acum: după câmpul la care ești, apoi după funcție. */
 var GPS={cutie:"recl intro count pallets receive boxrecv pallet",merge:"put transfer depart departone ship palletship boxship",lista:"orders pick inventory invrun stock consum spargere"};
 function gPose(g){
@@ -930,18 +934,27 @@ new MutationObserver(function(){ gSoon(30); }).observe(document.getElementById("
   window._gtc[m.id]=1; var l=e.target.closest("#pl_list"); if(l){ if(el("pl_np_name")) delete window._gtc.pl_list; else window._gtc.pl_list=1; }
   window._gty=ev==="input"&&e.target.tagName==="INPUT"&&e.target.type!=="checkbox"&&!e.target.closest(".scanbox,.hs")?Date.now():0; gSoon(ev==="input"?30:200);
 }); });
+/* bula lui Paletel: se deschide sub el (sau deasupra, dacă jos nu e loc) */
+function gPop(html){
+  var b=window.event&&window.event.target&&window.event.target.closest?window.event.target.closest(".ghid,.gd"):null; if(b) window._gb=b.classList.contains("gd")?".gd .gm":".ghid";
+  var a=document.querySelector(window._gb||".ghid")||document.querySelector(".ghid"); if(!a){ sheet(html); return; }
+  sheet(html); var s=el("sheet"), q=a.getBoundingClientRect(), H=window.innerHeight, bb=s.firstChild, w=document.createElement("div");
+  s.className="open pop"; w.className="pw"; w.setAttribute("role","dialog"); s.insertBefore(w,bb); w.appendChild(bb); w.insertAdjacentHTML("beforeend",'<button class="px" aria-label="Închide" onclick="closeSheet()">✕</button>');
+  var dn=H-q.bottom<280&&q.top>H-q.bottom, room=dn?q.top-24:H-q.bottom-24; if(!dn&&room-72>=260) room-=72; // rămâne deasupra barei de jos când e loc
+  w.style.setProperty("--mh",Math.min(room,Math.round(H*.62))+"px"); if(dn){ w.classList.add("dn"); w.style.bottom=(H-q.top+10)+"px"; } else w.style.top=(q.bottom+12)+"px";
+  var r=w.getBoundingClientRect(); w.style.setProperty("--tl",Math.max(20,Math.min(r.width-42,q.left+q.width/2-r.left-11))+"px");
+}
 window.gHelp=function(){
   var cur=gCur(), last="";
-  sheet('<div class="row" style="align-items:center;margin-bottom:6px">'+gImg("salut")+'<div style="flex:1"><h2>Cu ce te ajut?</h2><div class="op-hint" style="margin:0">Alege ce ai de făcut și te duc pas cu pas, arătându-ți unde apeși.</div></div></div>'
-    +(cur?'<div class="sech" style="margin-top:12px">Acum faci</div><div class="card" style="padding:4px 16px"><button class="it" onclick="gHow()"><span class="tm"><b>'+esc(cur.t)+'</b><span class="s">Vezi toți pașii</span></span><span class="tq">›</span></button></div>':'')
-    +HOW.slice().sort(function(a,b){ var G=["Recepție","Comenzi și expediere","Stoc și etichete"]; return G.indexOf(a.g)-G.indexOf(b.g); }).map(function(h){ var hd=h.g!==last?(last?'</div>':'')+'<div class="sech" style="margin-top:16px">'+esc(h.g)+'</div><div class="card" style="padding:4px 16px">':''; last=h.g; return hd+'<button class="it" onclick="gGo(\''+h.op+'\')"><span class="tm"><b>'+esc(h.t)+'</b></span><span class="tq">›</span></button>'; }).join("")+'</div>'
-    +'<button class="big ghost" onclick="gToggle()">'+(gShow()?"Ascunde indicațiile de pe ecran":"Arată-mi mereu pașii pe ecran")+'</button>'
-    +'<button class="link" onclick="closeSheet()">Închide</button>');
+  gPop('<h2>Cu ce te ajut?</h2><div class="op-hint" style="margin:0">Alege ce ai de făcut și îți arăt pas cu pas unde apeși.</div>'
+    +(cur?'<div class="sech">Acum faci</div><button class="it" onclick="gHow()"><span class="tm"><b>'+esc(cur.t)+'</b><span class="s">Vezi toți pașii</span></span><span class="tq">›</span></button>':'')
+    +HOW.slice().sort(function(a,b){ var G=["Recepție","Comenzi și expediere","Stoc și etichete"]; return G.indexOf(a.g)-G.indexOf(b.g); }).map(function(h){ var hd=h.g!==last?'<div class="sech">'+esc(h.g)+'</div>':''; last=h.g; return hd+'<button class="it" onclick="gGo(\''+h.op+'\')"><span class="tm"><b>'+esc(h.t)+'</b></span><span class="tq">›</span></button>'; }).join("")
+    +'<button class="big ghost" onclick="gToggle()">'+(gShow()?"Ascunde indicațiile de pe ecran":"Arată-mi mereu pașii pe ecran")+'</button>');
 };
 /* alegi din listă: pornește direct; dacă indicațiile erau ascunse, le arăt doar pentru operațiunea asta */
 window.gGo=function(op){ closeSheet(); if(op==="_task") screenReceptions(); else startOp(op); if(!gOn()){ window._gf=1; gSoon(30); } };
 window.gHow=function(){ var h=gCur(); if(!h) return;
-  sheet('<div class="row" style="align-items:center">'+gImg("arata")+'<h2 style="flex:1">'+esc(h.t)+'</h2></div><ol class="gs">'+h.s.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>'
+  gPop('<h2>'+esc(h.t)+'</h2><ol class="gs">'+h.s.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>'
     +'<button class="big lime" onclick="closeSheet()">Continui de unde am rămas</button><button class="link" onclick="gHelp()">Altă operațiune</button>'); };
 window.gToggle=function(){ localStorage.setItem("wms_ghid",gShow()?"0":"1"); window._gf=0; closeSheet(); guide(); toast(gOn()?"Te ghidez pas cu pas":"Mă găsești sus, în colț"); };
 

@@ -231,10 +231,22 @@ export function renderUI() {
   .pgl{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:8px 0;font-size:14.5px;line-height:1.4} .pgl span{flex:1 1 200px} .pgl+.pgl{border-top:1px solid #cfdefc}
   .pgl button.ghost{background:#fff}
   .pgfab{position:fixed;right:18px;bottom:18px;z-index:29;width:60px;height:60px;border-radius:50%;padding:0;overflow:hidden;background:#fff;border:2px solid #fff;box-shadow:0 8px 24px -6px rgba(20,30,60,.4)} .pgfab img{width:100%;display:block}
-  /* în admin Paletel stă întreg și liber, fără cerc */
+  /* Paletel stă întreg și liber, fără cerc (admin și portal) */
   .pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:88px;height:76px;right:14px;bottom:12px;border:none;border-radius:14px;background:none;box-shadow:none;overflow:visible} .pgfab.lib img{position:absolute;left:50%;bottom:-8px;width:112px;max-width:none;height:auto;transform:translateX(-52%);filter:drop-shadow(0 5px 7px rgba(20,30,60,.28));transition:transform .18s} .pgfab.lib:hover img{transform:translateX(-52%) scale(1.06)} .pgfab.lib:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
   @media(max-width:860px){.pgfab.lib,.pgfab.lib:hover,.pgfab.lib:active{width:66px;height:58px;right:8px;bottom:8px} .pgfab.lib img{width:84px;bottom:-6px}}
   @media(prefers-reduced-motion:reduce){.pgfab.lib img{transition:none}}
+  /* meniul lui Paletel: bulă de chat lângă el, pagina rămâne vizibilă */
+  .modal-bg.pgpop{inset:auto;right:18px;bottom:104px;width:370px;max-width:calc(100vw - 24px);padding:0;display:block;background:none;backdrop-filter:none;filter:drop-shadow(0 14px 30px rgba(20,30,60,.28));animation:pgin .16s ease-out}
+  .pgpop:after{content:"";position:absolute;right:34px;bottom:-9px;width:20px;height:20px;background:var(--panel);transform:rotate(45deg);border-radius:0 0 5px 0}
+  .pgpop.up:after{right:auto;left:var(--tl,40px);bottom:auto;top:-9px;border-radius:5px 0 0 0}
+  .pgpop .modal{position:relative;z-index:1;max-width:none;padding:16px 16px 14px;border:none;border-radius:20px;box-shadow:none;max-height:min(520px,calc(100vh - 130px));max-height:min(520px,calc(100dvh - 130px))}
+  .pgpop.up .modal{max-height:var(--mh,420px)}
+  .pgpop .modal>h2{margin:0 44px 8px 0;font-size:18px;line-height:1.3} .pgpop .modal>.row{display:none}
+  .pgpop .pgc{position:absolute;right:8px;top:8px;width:40px;height:40px;padding:0;background:none;color:var(--muted);box-shadow:none;border:none;font-size:18px} .pgpop .pgc:hover{background:var(--panel-2);box-shadow:none;transform:none}
+  .pgpop .pgq{gap:6px} .pgpop .pgq button{padding:11px 14px;border-radius:14px}
+  @keyframes pgin{from{opacity:0;transform:translateY(8px)}}
+  @media(max-width:860px){.modal-bg.pgpop{right:12px;bottom:80px} .pgpop:after{right:20px} .pgpop .modal{max-height:62vh;max-height:62dvh}}
+  @media(prefers-reduced-motion:reduce){.modal-bg.pgpop{animation:none}}
   main{padding-bottom:92px!important}
   .pgon .toast{bottom:auto;top:14px} .pgon .pgfab{display:none} .pgon main{padding-bottom:300px!important}
   .pgt{outline:3px solid var(--brand)!important;outline-offset:3px;border-radius:10px;animation:pgring 1.6s infinite}
@@ -249,7 +261,7 @@ export function renderUI() {
   .pgq{display:grid;gap:8px} .pgq button{text-align:left;padding:12px 14px}
   .pgs{margin:0 0 16px;padding-left:22px;font-size:14.5px;line-height:1.5} .pgs li{margin-bottom:8px}
   .botfab:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 14px 32px -8px rgba(47,75,255,.7)}
-  .botpanel{position:fixed;right:18px;bottom:84px;z-index:71;width:360px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 20px 50px -12px rgba(10,15,25,.4);display:none;flex-direction:column;overflow:hidden}
+  .botpanel{position:fixed;right:18px;bottom:100px;z-index:71;width:360px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 120px);background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 20px 50px -12px rgba(10,15,25,.4);display:none;flex-direction:column;overflow:hidden}
   .botpanel.open{display:flex}
   .bothead{padding:12px 14px;background:var(--brand);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:space-between}
   .botbody{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -312,7 +324,7 @@ var presenceInfo = { count: 0, users: [] }; // persoane online (heartbeat)
 var presTimer = null;
 var cache = {};
 
-var APP_VERSION = "v175";
+var APP_VERSION = "v176";
 try{ console.log("WMS build "+APP_VERSION); }catch(e){}
 var el = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
@@ -682,7 +694,7 @@ window.renderPortal = function(){
     + '<div class="muted" style="padding:8px 12px;font-size:12px">'+esc(me.name)+'<br><span class="pill mut">client</span> <span class="muted" style="font-size:10px">'+APP_VERSION+'</span></div>'
     + '<button class="ghost sm" onclick="logout()">Ieșire</button>'
     + '</aside><main id="main"></main></div>'
-    + '<button class="pgfab" aria-label="Paletel, ghidul portalului" title="Ai nevoie de ajutor?" onclick="pgHelp()"><img src="/assets/ghid-fata.png" alt=""></button>';
+    + '<button class="pgfab lib" aria-label="Paletel, ghidul portalului" title="Ai nevoie de ajutor?" onclick="pgHelp(this)">'+pgFig()+'</button>';
   portalRender(pview);
   if(!portalMe){
     api("GET","/api/portal/me").then(function(d){ portalMe=d; var f=el("pfirm"); if(f) f.innerHTML=portalFirmHtml(); }).catch(function(){});
@@ -1175,20 +1187,34 @@ function pgNow(){
   if(!Number(d.sum.units||0)&&!d.supply.length) return [{p:"salut",t:"Bun venit! Sunt Paletel. Spune-ne ce marfă ne trimiți, iar după recepție o vezi aici, în stocul tău.",b:"Anunță marfă",go:"supplyNew()"}];
   return news.length?news:[{p:"gata",t:"Totul e în regulă. Ai "+pgN(Number(d.sum.units||0),"bucată","bucăți")+" în depozit și nimic urgent.",b:"Ce înseamnă cifrele?",go:"pgHow(0)"}];
 }
+function pgFig(){ return '<img src="/assets/'+(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches?'ghid-salut.png':'paletel-salut.webp')+'" alt="" onerror="this.onerror=null;this.src=\\'/assets/ghid-salut.png\\'">'; }
 function pgImg(p,w){ return '<img src="/assets/ghid-'+p+'.png" alt="" width="'+w+'">'; }
 function pgRender(){
   var m=el("main"), tb=m&&m.querySelector(".topbar"); if(!tb) return;
   var h=el("pghid"); if(!h){ h=document.createElement("div"); h.id="pghid"; tb.parentNode.insertBefore(h,tb.nextSibling); }
   var g=pgOn()&&!pgT?pgNow():null, html="";
-  if(g&&g.length) html='<div class="pg"><button class="pgm" aria-label="Întreabă-l pe Paletel" onclick="pgHelp()">'+pgImg(g[0].p,92)+'</button><div class="pgb" aria-live="polite">'
+  if(g&&g.length) html='<div class="pg"><button class="pgm" aria-label="Întreabă-l pe Paletel" onclick="pgHelp(this)">'+pgImg(g[0].p,92)+'</button><div class="pgb" aria-live="polite">'
     +g.slice(0,3).map(function(x){ return '<div class="pgl"><span>'+esc(x.t)+'</span>'+(x.b?'<button class="ghost sm" onclick="'+x.go+'">'+esc(x.b)+'</button>':'')+'</div>'; }).join("")+'</div></div>';
   if(h._h!==html){ h._h=html; h.innerHTML=html; }
 }
 document.addEventListener("input",function(e){ if((pgPage==="order_new"||pgPage==="supply_new")&&e.target.closest&&e.target.closest("#main")) pgRender(); });
-function pgModal(title,html){ modal(title,html,function(){ closeModal(); }); var s=el("modalSave"); s.textContent="Închide"; s.className="ghost"; var g=s.previousElementSibling; if(g) g.style.display="none"; }
-window.pgHelp=function(){
-  var c=me.kind==="client";
-  pgModal("Cu ce te ajut?",'<div class="row" style="flex-wrap:nowrap;align-items:center;margin-bottom:4px">'+pgImg("salut",84)+'<div class="muted">Sunt Paletel. Alege ce ai de făcut și te duc pas cu pas, arătându-ți unde apeși.</div></div>'
+function pgModal(title,html){
+  modal(title,html,function(){ closeModal(); });
+  var bg=el("modalBg"), a=window._pga, m=bg.querySelector(".modal"), x=document.createElement("button");
+  bg.classList.add("pgpop"); m.setAttribute("role","dialog"); m.setAttribute("aria-label",title); m.tabIndex=-1; m.style.outline="none";
+  x.className="pgc"; x.setAttribute("aria-label","Închide"); x.textContent="✕"; x.onclick=function(){ closeModal(); }; m.appendChild(x);
+  // deschis din sfatul de pe pagină: bula iese de sub Paletel cel de acolo, dacă e loc
+  if(a&&a.isConnected&&a.classList.contains("pgm")){ var q=a.getBoundingClientRect(), h=window.innerHeight-q.bottom-28;
+    if(q.top>=0&&h>=280){ var l=Math.max(12,Math.min(q.left,window.innerWidth-bg.offsetWidth-12)); bg.classList.add("up"); bg.style.position="absolute"; bg.style.right="auto"; bg.style.bottom="auto"; bg.style.left=(l+window.scrollX)+"px"; bg.style.top=(q.bottom+window.scrollY+12)+"px"; bg.style.setProperty("--tl",(q.left+q.width/2-l-10)+"px"); bg.style.setProperty("--mh",Math.min(520,h)+"px"); } }
+  m.focus({preventScroll:true});
+}
+function pgPop(){ var b=el("modalBg"); return b&&b.classList.contains("pgpop")?b:null; }
+document.addEventListener("pointerdown",function(e){ var b=pgPop(); if(b&&!b.contains(e.target)&&!(e.target.closest&&e.target.closest(".pgfab,.pgm"))) closeModal(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&pgPop()) closeModal(); });
+window.pgHelp=function(from){
+  if(from){ var same=pgPop()&&window._pga===from; window._pga=from; if(same){ closeModal(); return; } } // încă o apăsare pe el închide bula
+  var c=me.kind==="client", bp=el("botpanel"); if(bp) bp.classList.remove("open");
+  pgModal("Cu ce te ajut?",'<div class="muted" style="margin-bottom:4px">Alege ce ai de făcut și îți arăt pas cu pas unde apeși.</div>'
     +'<div class="pgq">'+pgOpList()
     +(c?'<h3>Îți explic</h3>'+PG_HOW.map(function(h,i){ return '<button class="ghost" onclick="pgHow('+i+')">'+esc(h.t)+'</button>'; }).join("")
       :'<h3>Întrebări</h3><button class="ghost" onclick="closeModal();botToggle()">Întreabă despre stoc, comenzi sau bani</button><button class="ghost" onclick="closeModal();go(\\'tutorial\\')">Deschide ghidul complet</button>')+'</div>'
@@ -1456,7 +1482,7 @@ function renderApp(){
 function ensureBot(){
   if(document.getElementById("botpanel")) return;
   var w=document.createElement("div");
-  w.innerHTML='<button class="pgfab lib" onclick="pgHelp()" title="Ai nevoie de ajutor?" aria-label="Paletel, asistentul"><img src="/assets/'+(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches?'ghid-salut.png':'paletel-salut.webp')+'" alt="" onerror="this.onerror=null;this.src=\\'/assets/ghid-salut.png\\'"></button>'
+  w.innerHTML='<button class="pgfab lib" onclick="pgHelp(this)" title="Ai nevoie de ajutor?" aria-label="Paletel, asistentul">'+pgFig()+'</button>'
     + '<div class="botpanel" id="botpanel">'
     + '<div class="bothead"><span>Întreabă-l pe Paletel</span><button onclick="botToggle()" style="background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer" aria-label="Închide">✕</button></div>'
     + '<div class="botbody" id="botbody"></div>'
